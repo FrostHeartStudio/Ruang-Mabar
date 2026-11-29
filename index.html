@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
     <title>Profil Ruang Mabar</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -10,6 +11,7 @@
     
 <link rel="stylesheet" href="00-base.css">
 <link rel="stylesheet" href="01-ordered-overrides.css">
+<link rel="stylesheet" href="02-Artwork-Gambar-Asset.css">
 
 
 
@@ -25,7 +27,7 @@
         <div class="header-btn-group">
             <button class="tab-btn leaderboard-icon-tab" onclick="switchTab('leaderboard')" aria-label="Papan Peringkat" title="Papan Peringkat">🏆</button>
             <button class="tab-btn information-icon-tab" onclick="switchTab('information')" aria-label="Informasi" title="Informasi">✉️</button>
-            <button class="btn-admin" onclick="openModal('adminModal')">⚙️ Admin</button>
+            <button class="btn-admin" onclick="openAdminModal()">⚙️ Admin</button>
         </div>
     </header>
 
@@ -43,9 +45,10 @@
 
         <!-- TAB PROFIL -->
         <div id="tab-profil" class="tab-content active">
-            <div class="card-box" style="margin-bottom: 16px; padding: 14px;">
-                <input type="text" id="searchProfileInput" placeholder="🔍 Cari profil nama..." oninput="filterAndRenderMembers()" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-size: 0.95rem;">
-            </div>
+            <label class="store-search" for="searchProfileInput">
+                <span aria-hidden="true">🔍</span>
+                <input id="searchProfileInput" type="search" placeholder="Cari profil nama..." oninput="filterAndRenderMembers()" autocomplete="off">
+            </label>
 
             <div id="loading-profil" class="empty-notice">Memuat data Anggota...</div>
             <div id="empty-profil" class="empty-notice" style="display: none;">Belum ada data member.</div>
@@ -299,6 +302,7 @@
                             <option value="frost">Kotak Nama Frost</option>
                             <option value="nature">Kotak Nama Nature</option>
                             <option value="cosmic">Kotak Nama Cosmic</option>
+                            <option value="admin_ruang_mabar_box">Kotak Nama Admin Ruang Mabar</option>
                         </select>
                     </div>
 
@@ -722,7 +726,7 @@
         <div class="modal-content" style="max-width: 500px;">
             <div class="modal-header">
                 <h2>⚙ Panel Admin & Penukaran Kode</h2>
-                <button class="btn-close" onclick="closeModal('adminModal')">&times;</button>
+                <button class="btn-close" onclick="handleAdminModalClose()" aria-label="Keluar dari panel admin atau tutup">&times;</button>
             </div>
             <div class="modal-body">
                 <div id="redeem-code-sec" style="margin-bottom: 20px; background: #f8fafc; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e1;">
@@ -734,27 +738,34 @@
                     <button class="btn-action" style="background: #16a34a;" onclick="redeemCodeReward()">Klaim Kode</button>
                 </div>
 
-                <hr style="margin: 15px 0; border: none; border-top: 1px solid #cbd5e1;">
+                <hr id="admin-redeem-separator" style="margin: 15px 0; border: none; border-top: 1px solid #cbd5e1;">
 
-                <div id="admin-login-sec">
-                    <div class="form-group">
-                        <label>Masukkan Password Admin:</label>
-                        <div class="password-container">
-                            <input type="password" id="inputAdminAuthPass" placeholder="Password Admin">
-                            <button type="button" class="toggle-password-btn" onclick="togglePassword('inputAdminAuthPass', this)">
-                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                            </button>
-                        </div>
+                <div id="admin-special-access-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-special-access-title" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.68);padding:20px;align-items:center;justify-content:center;">
+                    <div style="position:relative;width:min(100%,390px);background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.28);">
+                        <button type="button" onclick="closeAdminSpecialAccess()" aria-label="Kembali ke kategori 2" style="position:absolute;right:12px;top:10px;border:0;background:transparent;font-size:26px;line-height:1;color:#64748b;cursor:pointer;">×</button>
+                        <h3 id="admin-special-access-title" style="margin:0 30px 8px 0;color:#0f172a;">Akses Khusus di butuhkan</h3>
+                        <p style="margin:0 0 14px;color:#475569;font-size:.9rem;">Masukkan sandi panel admin untuk membuka kategori 3 dan seterusnya.</p>
+                        <div class="form-group"><label for="inputAdminSpecialAccessPass">Password Admin:</label><input type="password" id="inputAdminSpecialAccessPass" autocomplete="current-password" placeholder="Masukkan password admin"></div>
+                        <button type="button" class="btn-action" onclick="submitAdminSpecialAccess()">Buka Akses Khusus</button>
                     </div>
-                    <button class="btn-action" onclick="submitAdminAuth()">Masuk Dashboard Admin</button>
+                </div>
+
+                <div id="admin-gamepass-access-sec" style="display:block;margin-bottom:18px;padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;">
+                    <p style="margin:0 0 12px;color:#334155;font-size:.9rem;line-height:1.5;">Kamu membutuhkan Akses admin untuk masuk kesini dan akses hanya di berikan oleh owner</p>
+                    <button type="button" class="btn-action" onclick="enterAdminGamepassRoom()">Masuk ke Ruang Admin</button>
                 </div>
 
                 <div id="admin-panel-sec" style="display: none;">
-                    <div style="background: #dcfce7; padding: 10px; border-radius: 8px; margin-bottom: 14px; color: #166534; font-size: 0.85rem; border: 1px solid #22c55e;">
-                        ✅ Terverifikasi sebagai Admin.
-                    </div>
-
-                    <div style="background: #eff6ff; padding: 14px; border-radius: 10px; border: 1px solid #3b82f6; margin-bottom: 20px;">
+                    <nav class="admin-category-nav" role="tablist" aria-label="Kategori Panel Admin">
+                        <button type="button" class="admin-category-tab is-active" role="tab" id="admin-category-tab-1" aria-controls="admin-category-panel-1" aria-selected="true" tabindex="0" onclick="switchAdminCategory(0)"><span class="admin-category-number">1</span><span>📅 Absen & Arcade</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-2" aria-controls="admin-category-panel-2" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(1)"><span class="admin-category-number">2</span><span>🏦 Pinjaman Bank</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-3" aria-controls="admin-category-panel-3" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(2)"><span class="admin-category-number">3</span><span>👤 Member & Pengumuman</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-4" aria-controls="admin-category-panel-4" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(3)"><span class="admin-category-number">4</span><span>🎁 Redeem & Event</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-5" aria-controls="admin-category-panel-5" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(4)"><span class="admin-category-number">5</span><span>🛒 Shop Resmi</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-6" aria-controls="admin-category-panel-6" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(5)"><span class="admin-category-number">6</span><span>🗑️ Area Hapus</span></button>
+                    </nav>
+                    <div class="admin-category-stage" id="adminCategoryStage">
+                        <section class="admin-category-panel is-active" role="tabpanel" id="admin-category-panel-1" aria-labelledby="admin-category-tab-1"><div class="admin-category-heading"><h3>📅 Absen & Arcade</h3><p>Absen member dan tautkan permainan Arcade.</p></div>                    <div style="background: #eff6ff; padding: 14px; border-radius: 10px; border: 1px solid #3b82f6; margin-bottom: 20px;">
                         <h4 style="margin-bottom: 6px; color: #1e40af;">📅 Menu Absen Harian Anggota</h4>
                         <p style="font-size: 0.8rem; color: #1e3a8a; margin-bottom: 10px;">Pilih member lalu lakukan absen. Hadiah dasar +100 💎, +1 ⭐, dan +1 Level, lalu Diamond dan Bintang dikalikan Boost member.</p>
                         <div class="form-group" style="margin-bottom:10px;">
@@ -764,7 +775,27 @@
                         <button class="btn-action" style="background: #16a34a;" onclick="triggerAbsen()">📅 Absen Member</button>
                     </div>
 
-                    <div style="background:#f5f3ff;padding:14px;border-radius:10px;border:1px solid #c4b5fd;margin-bottom:20px;">
+
+                    <div style="background:#eef2ff; padding:14px; border-radius:12px; border:1px solid #818cf8; margin-bottom:20px;">
+                        <h4 style="margin-bottom:8px; color:#3730a3;">🕹 Tautkan Arcade</h4>
+                        <div class="form-group">
+                            <label>Judul Permainan:</label>
+                            <input type="text" id="adminArcadeJudul" placeholder="Contoh: Game Mabar">
+                        </div>
+                        <div class="form-group">
+                            <label>Deskripsi:</label>
+                            <textarea id="adminArcadeDeskripsi" rows="2" placeholder="Deskripsi singkat permainan..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Link Website:</label>
+                            <input type="url" id="adminArcadeLink" placeholder="https://contoh.com">
+                        </div>
+                        <button class="btn-action" style="background:#4f46e5;" onclick="adminAddArcadeLink()">🔗 Tautkan Arcade</button>
+                    <div class="admin-inline-delete admin-arcade-delete-inline"><h5>🗑️ Hapus Tautan Arcade:</h5><div id="admin-arcade-delete-list" style="margin-bottom:18px;"></div></div>
+                    </div>
+
+</section>
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-2" aria-labelledby="admin-category-tab-2" hidden><div class="admin-category-heading"><h3>🏦 Pinjaman Bank</h3><p>Atur pilihan pinjaman resmi dan bunganya.</p></div>                    <div style="background:#f5f3ff;padding:14px;border-radius:10px;border:1px solid #c4b5fd;margin-bottom:20px;">
                         <h4 style="margin-bottom:8px;color:#5b21b6;">🏦 Kelola Pinjaman Resmi</h4>
                         <p style="font-size:.82rem;color:#6d28d9;margin-bottom:10px;">Buat daftar pilihan pinjaman bank dengan nominal dan bunga total. Pinjaman resmi tidak memakai tenggang waktu.</p>
                         <div class="form-group"><label>Nama pinjaman:</label><input id="adminBankLoanName" type="text" maxlength="50" placeholder="Contoh: Pinjaman Pemula"></div>
@@ -772,9 +803,11 @@
                         <div class="form-group"><label>Bunga (%):</label><input id="adminBankLoanInterest" type="number" min="0" max="1000" step="0.1" placeholder="Contoh: 10"></div>
                         <button class="btn-action" style="background:#7c3aed" onclick="adminAddBankLoanOffer()">➕ Tambah Pinjaman Resmi</button>
                         <div id="adminBankLoanOffersList" class="loan-offers-list" style="margin-top:10px">Memuat daftar...</div>
+                    <div class="admin-inline-delete admin-loan-delete-inline"><h5>🗑️ Hapus Pilihan Pinjaman Bank:</h5><div id="admin-bank-loan-delete-list" style="margin-bottom:18px;"></div></div>
                     </div>
 
-                    <h4 style="margin-bottom: 8px; color: #0f172a;">👤 Kelola Member</h4>
+</section>
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-3" aria-labelledby="admin-category-tab-3" hidden><div class="admin-category-heading"><h3>👤 Member & Pengumuman</h3><p>Kelola data member dan publikasikan pengumuman.</p></div>                    <h4 style="margin-bottom: 8px; color: #0f172a;">👤 Kelola Member</h4>
                     <div class="form-group">
                         <label>Pilih Member:</label>
                         <select id="adminSelectMember" onchange="adminLoadMemberToForm()"></select>
@@ -824,9 +857,88 @@
                         <button class="btn-action" style="background:#16a34a;" onclick="adminAddMember()">➕ Tambah Member</button>
                     </div>
 
+
+                    <h4 style="margin-bottom: 8px; color: #0f172a;">📢 Edit / Buat Pengumuman</h4>
+                    <div class="form-group">
+                        <label>Judul Pengumuman:</label>
+                        <input type="text" id="adminEventJudul" placeholder="Contoh: Informasi update terbaru">
+                    </div>
+                    <div class="form-group">
+                        <label>Isi Pengumuman:</label>
+                        <textarea id="adminEventText" rows="3" placeholder="Tuliskan isi pengumuman di sini..."></textarea>
+                    </div>
+                    <button class="btn-action" style="margin-bottom: 14px;" onclick="adminSaveEvent()">📢 Publikasikan Pengumuman</button>
+                    <div class="admin-inline-delete admin-announcement-delete-inline"><h5>🗑️ Hapus Pengumuman:</h5><div id="admin-event-delete-list" style="margin-bottom:18px;"></div></div>
+
+</section>
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-4" aria-labelledby="admin-category-tab-4" hidden><div class="admin-category-heading"><h3>🎁 Redeem & Event</h3><p>Buat kode hadiah dan kelola event season.</p></div>                    <div style="background: #fefce8; padding: 14px; border-radius: 12px; border: 1px solid #facc15; margin-bottom: 20px;">
+                        <h4 style="margin-bottom: 8px; color: #854d0e;">🔑 Buat Kode Redeem Reward</h4>
+                        <div class="form-group">
+                            <label>Ketik Kode Unik:</label>
+                            <input type="text" id="adminCodeText" placeholder="Contoh: MABARSERU2026">
+                        </div>
+                        <div class="form-group">
+                            <label>Pilih Jenis Reward:</label>
+                            <select id="adminCodeRewardType" onchange="toggleAdminRewardInput()">
+                                <option value="diamond">Diamond</option>
+                                <option value="star">Star / Bintang</option>
+                                <option value="hiasan_nama">Hiasan Nama</option>
+                                <option value="hiasan_profil">Hiasan Profil</option>
+                                <option value="hiasan_detail_profil">Hiasan Detail Profil</option>
+                                <option value="kotak_nama">Kotak Nama</option>
+                                <option value="lencana">Lencana Profil</option>
+                                <option value="gelar">Gelar</option>
+                                <option value="vip_plus">VIP Plus Status</option>
+                                <option value="admin_ruang_mabar">Admin Ruang Mabar</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="adminCodeValContainer">
+                            <label>Jumlah (Nilai Diamond / Bintang):</label>
+                            <input type="number" id="adminCodeValue" value="50" min="1">
+                        </div>
+                        <div class="form-group" id="adminCodePresetContainer" style="display: none;">
+                            <label id="adminCodePresetLabel">Pilih Hiasan:</label>
+                            <select id="adminCodePresetSelect"></select>
+                        </div>
+                        <div class="form-group" id="adminCodeGelarContainer" style="display: none;">
+                            <label>🏷️ Gelar yang akan diberikan:</label>
+                            <input type="text" id="adminCodeGelarInput" placeholder="Contoh: Sang Legenda">
+                        </div>
+                        <div class="form-group" id="adminCodeAdminDurationContainer" style="display:none;">
+                            <label>Masa Berlaku Admin Ruang Mabar:</label>
+                            <select id="adminCodeAdminDurationType" onchange="toggleAdminCodeAdminDuration()">
+                                <option value="permanen">Permanen</option>
+                                <option value="custom">Custom (Hari)</option>
+                            </select>
+                            <div id="adminCodeAdminDaysContainer" style="display:none;margin-top:10px;">
+                                <label>Jumlah Hari:</label>
+                                <input type="number" id="adminCodeAdminDays" min="1" step="1" value="7" placeholder="Contoh: 7, 30">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Batas Redeem:</label>
+                            <select id="adminCodeRedeemMode">
+                                <option value="once">1x Redeem</option>
+                                <option value="unlimited">Tak Terbatas</option>
+                            </select>
+                        </div>
+                        <button class="btn-action" style="background: #eab308; color: #713f12;" onclick="adminCreateCode()">💾 Buat Kode Reward</button>
+                    <div class="admin-inline-delete admin-code-delete-inline"><h5>🎁 Hapus Kode Redeem:</h5><div style="background:#f8fafc;padding:14px;border-radius:12px;border:1px solid #cbd5e1;margin-bottom:20px;"><h4 style="margin-bottom:8px;color:#0f172a;">📋 Kode Redeem Aktif</h4><p style="font-size:.78rem;color:#64748b;margin-bottom:10px;">Kode yang sudah dibuat muncul di sini dan bisa dihapus kapan saja.</p><div id="admin-code-delete-list"></div></div></div>
+                    </div>
+<div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:13px;margin:0 0 16px;">
+                        <h4 style="color:#5b21b6;margin-bottom:6px;">🎉 Sistem Event Season</h4>
+                        <p style="font-size:.82rem;color:#4c1d95;margin-bottom:10px;">Event berlangsung 14 hari sejak diaktifkan. Setelah berakhir, kategori Event terkunci sampai sistem event dihapus.</p>
+                        <button type="button" class="btn-action" onclick="adminStartSeasonEvent()" style="background:#7c3aed;margin-bottom:8px;">🚀 Aktifkan Event 14 Hari</button>
+                        <div class="admin-inline-delete admin-event-delete-inline"><h5>🗑️ Hapus Sistem Event Season:</h5><button type="button" class="btn-action" onclick="adminDeleteSeasonEvent()" style="background:#dc2626;margin-bottom:16px;">🗑️ Hapus Sistem Event</button></div>
+                        
+                    </div>
+                    
+
                     <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
 
-                    <h4 style="margin-bottom: 8px; color: #0f172a;">🛒 Tambah Item Shop Resmi</h4>
+</section>
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-5" aria-labelledby="admin-category-tab-5" hidden><div class="admin-category-heading"><h3>🛒 Shop Resmi</h3><p>Tambah dan atur item di Shop Resmi.</p></div>                    <h4 style="margin-bottom: 8px; color: #0f172a;">🛒 Tambah / Edit Item Shop Resmi</h4>
+                    <input type="hidden" id="adminShopEditKey" value="">
                     <div class="form-group">
                         <label>Judul / Nama Tampilan Item:</label>
                         <input type="text" id="adminShopNama" placeholder="Contoh: Hiasan Spesial, Gelar Champion">
@@ -839,8 +951,7 @@
                             <option value="Hiasan Detail Profil">Hiasan Detail Profil</option>
                             <option value="Kotak Nama">Kotak Nama</option>
                             <option value="Lencana">Lencana</option>
-                            <option value="VIP">VIP Status</option>
-                            <option value="VIP Plus">VIP Plus Status</option>
+                            <option value="Gamepass">Gamepass</option>
                             <option value="Gelar">Gelar</option>
                             <option value="Item">Item Biasa</option>
                             <option value="Tiket">Tiket</option>
@@ -889,107 +1000,29 @@
                             <input type="number" id="adminShopStok" placeholder="999">
                         </div>
                     </div>
-                    <button class="btn-action" style="margin-bottom: 14px;" onclick="adminAddShopItem()">🛒 Tambah ke Shop</button>
-
-                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
-
-                    <h4 style="margin-bottom: 8px; color: #0f172a;">📢 Edit / Buat Pengumuman</h4>
-                    <div class="form-group">
-                        <label>Judul Pengumuman:</label>
-                        <input type="text" id="adminEventJudul" placeholder="Contoh: Informasi update terbaru">
-                    </div>
-                    <div class="form-group">
-                        <label>Isi Pengumuman:</label>
-                        <textarea id="adminEventText" rows="3" placeholder="Tuliskan isi pengumuman di sini..."></textarea>
-                    </div>
-                    <button class="btn-action" style="margin-bottom: 14px;" onclick="adminSaveEvent()">📢 Publikasikan Pengumuman</button>
-
-                    <div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:13px;margin:0 0 16px;">
-                        <h4 style="color:#5b21b6;margin-bottom:6px;">🎉 Sistem Event Season</h4>
-                        <p style="font-size:.82rem;color:#4c1d95;margin-bottom:10px;">Event berlangsung 14 hari sejak diaktifkan. Setelah berakhir, kategori Event terkunci sampai sistem event dihapus.</p>
-                        <button type="button" class="btn-action" onclick="adminStartSeasonEvent()" style="background:#7c3aed;margin-bottom:8px;">🚀 Aktifkan Event 14 Hari</button>
-                        <button type="button" class="btn-action" onclick="adminDeleteSeasonEvent()" style="background:#dc2626;">🗑️ Hapus Sistem Event</button>
+                    <button type="button" id="adminShopSubmitButton" class="btn-action" style="margin-bottom: 8px;" onclick="adminAddShopItem()">🛒 Tambah ke Shop</button>
+                    <button type="button" id="adminShopCancelEditButton" class="btn-action" style="display:none;background:#64748b;margin-bottom:14px;" onclick="adminCancelShopEdit()">Batal Edit</button>
+                    <div class="admin-shop-edit-list-wrap" style="margin:8px 0 14px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;">
+                        <h4 style="margin-bottom:8px;color:#0f172a;">📝 Item Shop yang Bisa Diedit</h4>
+                        <div id="admin-shop-edit-list">Memuat item...</div>
                     </div>
 
-                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
-
-                    <div style="background: #fefce8; padding: 14px; border-radius: 12px; border: 1px solid #facc15; margin-bottom: 20px;">
-                        <h4 style="margin-bottom: 8px; color: #854d0e;">🔑 Buat Kode Redeem Reward</h4>
-                        <div class="form-group">
-                            <label>Ketik Kode Unik:</label>
-                            <input type="text" id="adminCodeText" placeholder="Contoh: MABARSERU2026">
-                        </div>
-                        <div class="form-group">
-                            <label>Pilih Jenis Reward:</label>
-                            <select id="adminCodeRewardType" onchange="toggleAdminRewardInput()">
-                                <option value="diamond">Diamond</option>
-                                <option value="star">Star / Bintang</option>
-                                <option value="hiasan_nama">Hiasan Nama</option>
-                                <option value="hiasan_profil">Hiasan Profil</option>
-                                <option value="hiasan_detail_profil">Hiasan Detail Profil</option>
-                                <option value="kotak_nama">Kotak Nama</option>
-                                <option value="lencana">Lencana Profil</option>
-                                <option value="gelar">Gelar</option>
-                                <option value="vip_plus">VIP Plus Status</option>
-                            </select>
-                        </div>
-                        <div class="form-group" id="adminCodeValContainer">
-                            <label>Jumlah (Nilai Diamond / Bintang):</label>
-                            <input type="number" id="adminCodeValue" value="50" min="1">
-                        </div>
-                        <div class="form-group" id="adminCodePresetContainer" style="display: none;">
-                            <label id="adminCodePresetLabel">Pilih Hiasan:</label>
-                            <select id="adminCodePresetSelect"></select>
-                        </div>
-                        <div class="form-group" id="adminCodeGelarContainer" style="display: none;">
-                            <label>🏷️ Gelar yang akan diberikan:</label>
-                            <input type="text" id="adminCodeGelarInput" placeholder="Contoh: Sang Legenda">
-                        </div>
-                        <div class="form-group">
-                            <label>Batas Redeem:</label>
-                            <select id="adminCodeRedeemMode">
-                                <option value="once">1x Redeem</option>
-                                <option value="unlimited">Tak Terbatas</option>
-                            </select>
-                        </div>
-                        <button class="btn-action" style="background: #eab308; color: #713f12;" onclick="adminCreateCode()">💾 Buat Kode Reward</button>
-                    </div>
-                    <div style="background:#f8fafc; padding:14px; border-radius:12px; border:1px solid #cbd5e1; margin-bottom:20px;">
-                        <h4 style="margin-bottom:8px;color:#0f172a;">📋 Kode Redeem Aktif</h4>
-                        <p style="font-size:.78rem;color:#64748b;margin-bottom:10px;">Kode yang sudah dibuat muncul di sini dan bisa dihapus kapan saja.</p>
-                        <div id="admin-code-delete-list"></div>
-                    </div>
-
-                    <hr style="margin: 20px 0; border: none; border-top: 1px solid #cbd5e1;">
-
-                    <div style="background:#eef2ff; padding:14px; border-radius:12px; border:1px solid #818cf8; margin-bottom:20px;">
-                        <h4 style="margin-bottom:8px; color:#3730a3;">🕹 Tautkan Arcade</h4>
-                        <div class="form-group">
-                            <label>Judul Permainan:</label>
-                            <input type="text" id="adminArcadeJudul" placeholder="Contoh: Game Mabar">
-                        </div>
-                        <div class="form-group">
-                            <label>Deskripsi:</label>
-                            <textarea id="adminArcadeDeskripsi" rows="2" placeholder="Deskripsi singkat permainan..."></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label>Link Website:</label>
-                            <input type="url" id="adminArcadeLink" placeholder="https://contoh.com">
-                        </div>
-                        <button class="btn-action" style="background:#4f46e5;" onclick="adminAddArcadeLink()">🔗 Tautkan Arcade</button>
-                    </div>
-
-                    <hr style="margin:20px 0;border:none;border-top:1px solid #cbd5e1;">
+</section>
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-6" aria-labelledby="admin-category-tab-6" hidden><div class="admin-category-heading"><h3>🗑️ Area Hapus</h3><p>Kelola penghapusan data yang tersedia.</p></div>                    <hr style="margin:20px 0;border:none;border-top:1px solid #cbd5e1;">
                     <div style="background:#fff7ed;padding:14px;border-radius:12px;border:1px solid #fb923c;margin-top:20px;">
-                        <h4 style="margin-bottom:12px;color:#c2410c;">🗑️ Zona Hapus — Semua Data</h4>
-                        <p style="font-size:.78rem;color:#9a3412;margin-bottom:14px;">Semua fitur penghapusan admin dikumpulkan di bagian paling bawah.</p>
-                        <h5>🛒 Hapus Item Shop Resmi:</h5><div id="admin-shop-delete-list" style="margin-bottom:18px;"></div>
-                        <h5>📢 Hapus Pengumuman:</h5><div id="admin-event-delete-list" style="margin-bottom:18px;"></div>
-                        <h5>🕹️ Hapus Tautan Arcade:</h5><div id="admin-arcade-delete-list" style="margin-bottom:18px;"></div>
+                        <h4 style="margin-bottom:12px;color:#c2410c;">🗑️ Zona Hapus — Member & Chat</h4>
+                        <p style="font-size:.78rem;color:#9a3412;margin-bottom:14px;">Penghapusan member dan chat.</p>
+                        
+                        
+                        
+                        
+                        
+                        
+                        <div class="admin-inline-delete admin-shop-delete-inline"><h5>🛒 Hapus Item Shop Resmi:</h5><div id="admin-shop-delete-list" style="margin-bottom:18px;"></div></div>
                         <h5>👤 Hapus Member:</h5><div id="admin-member-delete-list" style="margin-bottom:18px;"></div>
                         <h5>💬 Hapus Chat:</h5><button type="button" onclick="adminClearAllChats()" style="background:#ef4444;color:white;padding:8px 12px;border:none;border-radius:6px;cursor:pointer;margin-bottom:10px;font-weight:600;">🗑️ Hapus Semua Chat</button><div id="admin-chat-delete-list" style="max-height:200px;overflow-y:auto;background:#fff;padding:8px;border-radius:6px;border:1px solid #e2e8f0;"></div>
+                    </div></section>
                     </div>
-
                 </div>
             </div>
         </div>

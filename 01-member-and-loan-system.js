@@ -86,7 +86,7 @@
                 renderLoanOfferLists();
             } catch (err) {
                 console.error('Gagal memuat data pinjaman:', err);
-                ['officialLoanOffersList','playerLoanOffersList','adminBankLoanOffersList'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='Daftar gagal dimuat. Periksa koneksi atau akses Firebase, lalu coba buka kembali.'; });
+                ['officialLoanOffersList','playerLoanOffersList','adminBankLoanOffersList','admin-bank-loan-delete-list'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent='Daftar gagal dimuat. Periksa koneksi atau akses Firebase, lalu coba buka kembali.'; });
             }
         }
 
@@ -94,6 +94,7 @@
             const official = document.getElementById('officialLoanOffersList');
             const player = document.getElementById('playerLoanOffersList');
             const admin = document.getElementById('adminBankLoanOffersList');
+            const adminDelete = document.getElementById('admin-bank-loan-delete-list');
             const banks = Object.entries(globalBankLoanOffers);
             const players = Object.entries(globalPlayerLoanOffers);
             const allContracts = [...Object.values(globalPlayerLoanContracts), ...Object.values(globalBankLoanContracts)];
@@ -123,7 +124,8 @@
                 const orphanContracts = Object.entries(globalPlayerLoanContracts).filter(([,c]) => !globalPlayerLoanOffers[c.offerId]).map(([id,c])=>renderLoanContractCard(id,c,'player')).join('');
                 player.innerHTML = cards + orphanContracts || '<p>Belum ada penawaran atau kontrak pinjaman player.</p>';
             }
-            if (admin) admin.innerHTML = banks.length ? banks.map(([id,o]) => `<div class="loan-offer-card"><strong>${escapeLoanText(o.name||'Pinjaman Resmi')}</strong><div class="loan-meta">Nominal: 💎 ${Number(o.amount||0).toLocaleString('id-ID')} · Bunga: ${Number(o.interest||0)}%</div><button onclick="adminDeleteBankLoanOffer('${id}')">Hapus pilihan</button></div>`).join('') : '<p>Belum ada pilihan pinjaman resmi.</p>';
+            if (admin) admin.innerHTML = banks.length ? banks.map(([id,o]) => `<div class="loan-offer-card"><strong>${escapeLoanText(o.name||'Pinjaman Resmi')}</strong><div class="loan-meta">Nominal: 💎 ${Number(o.amount||0).toLocaleString('id-ID')} · Bunga: ${Number(o.interest||0)}%</div></div>`).join('') : '<p>Belum ada pilihan pinjaman resmi.</p>';
+            if (adminDelete) adminDelete.innerHTML = banks.length ? banks.map(([id,o]) => `<div class="loan-offer-card"><strong>${escapeLoanText(o.name||'Pinjaman Resmi')}</strong><div class="loan-meta">Nominal: 💎 ${Number(o.amount||0).toLocaleString('id-ID')} · Bunga: ${Number(o.interest||0)}%</div><button class="btn-del-mini" type="button" onclick="adminDeleteBankLoanOffer('${id}')">🗑️ Hapus pilihan</button></div>`).join('') : '<p>Belum ada pilihan pinjaman resmi untuk dihapus.</p>';
 
         }
         function renderLoanContractCard(id,c,type,offer=null) {

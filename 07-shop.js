@@ -59,7 +59,9 @@
                 ? 'Termasuk gelar VIP Member, boost 2x, dan hiasan nama VIP.'
                 : item.tipe === 'VIP Plus'
                     ? 'Termasuk gelar VIP Plus Member, boost 3x, serta hiasan VIP Plus.'
-                    : item.tipe === 'Tiket'
+                    : item.tipe === 'Admin Ruang Mabar'
+                        ? 'Termasuk gelar Admin Ruang Mabar, boost 3x, hiasan profil, hiasan detail profil, kotak nama, dan hiasan nama admin.'
+                        : item.tipe === 'Tiket'
                         ? `Berisi ${Math.max(1, Number(item.ticketCount || 1))} tiket.`
                         : (item.deskripsi || item.keterangan || item.description || `Item ${item.tipe || 'khusus'} untuk koleksi dan personalisasi profil.`);
             return `${benefit} ${duration}`;
@@ -72,7 +74,7 @@
             'kotak-nama': { label: 'Kotak Nama', icon: '▣', description: 'Pilih latar khusus untuk kotak nama profilmu.', types: ['Kotak Nama'] },
             'hiasan-profil': { label: 'Hiasan Profil', icon: '🖼️', description: 'Tambahkan bingkai dan nuansa visual pada profilmu.', types: ['Hiasan Profil'] },
             'hiasan-detail': { label: 'Hiasan Detail Profil', icon: '💠', description: 'Hiasi bagian detail profil dengan tampilan unik.', types: ['Hiasan Detail Profil'] },
-            'gamepass': { label: 'Gamepass', icon: '👑', description: 'Akses benefit VIP dan peningkatan khusus.', types: ['VIP', 'VIP Plus'] },
+            'gamepass': { label: 'Gamepass', icon: '👑', description: 'Akses benefit VIP dan peningkatan khusus.', types: ['VIP', 'VIP Plus', 'Admin Ruang Mabar'] },
             'item': { label: 'Item', icon: '🎟️', description: 'Item tambahan, tiket, gelar, dan perlengkapan lainnya.', types: ['Tiket', 'Gelar', 'Lencana'] }
         };
 
@@ -123,7 +125,7 @@
                 const searchable = `${item.nama || ''} ${item.tipe || ''} ${item.preset || ''} ${item.gelarValue || ''}`.toLocaleLowerCase('id-ID');
                 if (searchText && !searchable.includes(searchText)) return;
                 const masaBerlakuText = item.masaBerlakuTipe === 'custom' ? `⏳ ${item.masaBerlakuHari || 0} Hari` : '♾️ Permanen';
-                const benefitText = item.tipe === 'VIP' ? ' • Gelar VIP Member • Boost 2x • Hiasan Nama VIP (Gold Shiny)' : (item.tipe === 'VIP Plus' ? ' • Gelar VIP Plus Member • Boost 3x • Hiasan Nama & Profil VIP Plus Gold Shiny' : '');
+                const benefitText = item.tipe === 'VIP' ? ' • Gelar VIP Member • Boost 2x • Hiasan Nama VIP (Gold Shiny)' : (item.tipe === 'VIP Plus' ? ' • Gelar VIP Plus Member • Boost 3x • Hiasan Nama & Profil VIP Plus Gold Shiny' : (item.tipe === 'Admin Ruang Mabar' ? ' • Gelar Admin Ruang Mabar • Boost 3x • Paket hiasan eksklusif PRM' : ''));
 
                 const card = document.createElement('div');
                 card.className = 'shop-item-card';
@@ -235,6 +237,14 @@
                 updates[`members/${memberKey}/kotakNama`] = item.preset;
                 if (addedDays > 0) stackItemDuration(updates, memberKey, member, item.preset, addedDays);
                 else updates[`members/${memberKey}/itemExpiries/${item.preset}`] = null;
+            } else if (item.tipe === 'Lencana') {
+                const unlockedBadges = getItemArray(member.unlockedBadges);
+                if (!unlockedBadges.includes(item.preset)) unlockedBadges.push(item.preset);
+                updates[`members/${memberKey}/unlockedBadges`] = unlockedBadges;
+            } else if (item.tipe === 'Lencana') {
+                const unlockedBadges = getItemArray(member.unlockedBadges);
+                if (!unlockedBadges.includes(item.preset)) unlockedBadges.push(item.preset);
+                updates[`members/${memberKey}/unlockedBadges`] = unlockedBadges;
             } else if (item.tipe === 'Gelar') {
                 let unlockedT = getItemArray(member.unlockedTitles);
                 unlockedT.push(item.gelarValue);
@@ -246,6 +256,40 @@
                 const ticketCount = Math.max(1, Number(item.ticketCount || 1));
                 if (item.preset === 'super_ticket') updates[`members/${memberKey}/superTickets`] = Number(member.superTickets || 0) + ticketCount;
                 else updates[`members/${memberKey}/playTickets`] = Number(member.playTickets || 0) + ticketCount;
+            } else if (item.tipe === 'Admin Ruang Mabar') {
+                const adminItems = [
+                    ['unlockedHiasan', 'hiasanNama', 'admin_ruang_mabar_name', 'default'],
+                    ['unlockedHiasanProfil', 'hiasanProfil', 'admin_ruang_mabar_profile', 'default'],
+                    ['unlockedHiasanDetailProfil', 'hiasanDetailProfil', 'admin_ruang_mabar_detail', 'default'],
+                    ['unlockedKotakNama', 'kotakNama', 'admin_ruang_mabar_box', 'default']
+                ];
+                adminItems.forEach(([inventoryField, equippedField, itemId]) => {
+                    const owned = getItemArray(member[inventoryField]);
+                    const wasAlreadyOwned = owned.includes(itemId);
+                    if (!wasAlreadyOwned) owned.push(itemId);
+                    updates[`members/${memberKey}/${inventoryField}`] = owned;
+                    updates[`members/${memberKey}/${equippedField}`] = itemId;
+                    const existingExpiry = Number(member.itemExpiries && member.itemExpiries[itemId] || 0);
+                    if (addedDays > 0 && (!wasAlreadyOwned || existingExpiry > 0)) stackItemDuration(updates, memberKey, member, itemId, addedDays);
+                    else if (addedDays <= 0) updates[`members/${memberKey}/itemExpiries/${itemId}`] = null;
+                });
+                const title = 'Admin Ruang Mabar';
+                const unlockedTitles = getItemArray(member.unlockedTitles);
+                const titleAlreadyOwned = unlockedTitles.includes(title);
+                if (!titleAlreadyOwned) unlockedTitles.push(title);
+                updates[`members/${memberKey}/unlockedTitles`] = unlockedTitles;
+                updates[`members/${memberKey}/gelar`] = title;
+                const titleExpiry = Number(member.itemExpiries && member.itemExpiries[title] || 0);
+                if (addedDays > 0 && (!titleAlreadyOwned || titleExpiry > 0)) stackItemDuration(updates, memberKey, member, title, addedDays);
+                else if (addedDays <= 0) updates[`members/${memberKey}/itemExpiries/${title}`] = null;
+                updates[`members/${memberKey}/boost`] = Math.max(Number(member.boost || 1), 3);
+                updates[`members/${memberKey}/adminRuangMabar`] = true;
+                if (addedDays > 0) {
+                    const currentPassExpiry = Number(member.adminRuangMabarExpiresAt || 0);
+                    updates[`members/${memberKey}/adminRuangMabarExpiresAt`] = Math.max(currentPassExpiry, Date.now()) + addedDays * 86400000;
+                } else {
+                    updates[`members/${memberKey}/adminRuangMabarExpiresAt`] = null;
+                }
             } else if (item.tipe === 'VIP Plus') {
                 updates[`members/${memberKey}/isVip`] = true;
                 updates[`members/${memberKey}/isVipPlus`] = true;

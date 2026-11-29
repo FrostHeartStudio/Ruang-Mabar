@@ -5,7 +5,8 @@
             const badgeNames = {
                 immortal: { icon: '🏅', label: 'Immortal', cls: 'immortal' },
                 demon_king: { icon: '🌙', label: 'Demon King', cls: 'demon-king' },
-                first_season: { icon: '🌟', label: 'First Season', cls: 'first-season' }
+                first_season: { icon: '🌟', label: 'First Season', cls: 'first-season' },
+                halloween_candy_hunter: { icon: '🎃', label: 'Candy Hunter', cls: 'halloween-candy-hunter' }
             };
             let selected = member && (member.lencanaDitampilkan ?? member.lencanaProfil);
             if (Array.isArray(selected)) selected = selected[0] || '';
@@ -16,6 +17,7 @@
             const allowed = [...new Set([...earned, ...legacy, ...(member && member.lencanaImmortal ? ['immortal'] : [])])];
             if (!badgeNames[selected] || (allowed.length && !allowed.includes(selected))) return '';
             const badge = badgeNames[selected];
+            if (selected === 'halloween_candy_hunter') return `<span class="profile-badge ${badge.cls}" aria-label="Lencana Candy Hunter Halloween"><span class="badge-halloween-emblem"><span class="badge-halloween-pumpkin" aria-hidden="true">🎃</span><span class="badge-halloween-copy">Candy Hunter</span><span class="badge-halloween-candy" aria-hidden="true">🍬</span></span></span>`;
             return `<span class="profile-badge ${badge.cls}"><span>${badge.icon} ${badge.label}</span></span>`;
         }
 
@@ -77,6 +79,8 @@
                     decorClass += " decor-deep-space";
                 } else if (item.hiasanProfil === 'halloween_haunted_profile') {
                     decorClass += " decor-halloween-haunted";
+                } else if (item.hiasanProfil === 'admin_ruang_mabar_profile') {
+                    decorClass += " decor-admin-ruang-mabar";
                 }
 
                 let nameClass = "member-name";
@@ -93,14 +97,19 @@
                 } else if (String(item.hiasanNama || '').trim() === 'terpilih') {
                     nameClass = "member-name name-diamond-shiny";
                 }
+                else if (String(item.hiasanNama || '').trim() === 'admin_ruang_mabar_name') {
+                    nameClass = 'member-name name-vip-plus-gold';
+                }
                 else if (hiasanNamaClassMap[String(item.hiasanNama || '').trim()]) {
                     nameClass = "member-name " + hiasanNamaClassMap[String(item.hiasanNama || '').trim()];
                 }
                 
                 let isGelarVipPlus = (item.gelar && item.gelar.toLowerCase().includes('vip plus'));
                 let isGelarVip = (item.gelar && item.gelar.toLowerCase().includes('vip'));
-                const gelarClass = isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar");
-                const gelarHTML = (item.gelar && item.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(item.gelar)}</span>` : '';
+                const isAdminRuangMabar = String(item.gelar || "").trim().toLowerCase() === "admin ruang mabar";
+                const gelarClass = isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"));
+                const gelarLabel = isAdminRuangMabar ? "Admin" : item.gelar;
+                const gelarHTML = (item.gelar && item.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(gelarLabel)}</span>` : '';
                 const profileBadgesHTML = getProfileBadgesHTML(item);
 
                 const calculatedRank = getRankFromBintang(item.bintang, item.rank);

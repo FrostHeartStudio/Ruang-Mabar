@@ -107,7 +107,8 @@
             'obsidian_shiny': 'Obsidian Flame',
             'golden_sky_shiny': 'Golden Sky',
             'void_shiny': 'Void Eclipse',
-            'halloween_pumpkin_name': 'Pumpkin Glow'
+            'halloween_pumpkin_name': 'Pumpkin Glow',
+            'admin_ruang_mabar_name': 'Admin Ruang Mabar'
         };
 
         const hiasanProfilMap = {
@@ -129,6 +130,7 @@
             'desert_mirage': 'Hiasan Profil Mirage Gurun',
             'deep_space': 'Hiasan Profil Deep Space',
             'halloween_haunted_profile': 'Haunted Pumpkin',
+            'admin_ruang_mabar_profile': 'Hiasan Profil Admin Ruang Mabar',
         };
         const hiasanDetailProfilMap = {
             'vip_plus_gold': 'Hiasan Detail Profil VIP Plus',
@@ -142,7 +144,8 @@
             'detail_emerald': 'Jantung Emerald',
             'detail_crimson': 'Nebula Crimson',
             'detail_celestial': 'Arus Celestial',
-            'halloween_dark_detail': 'Midnight Haunt'
+            'halloween_dark_detail': 'Midnight Haunt',
+            'admin_ruang_mabar_detail': 'Hiasan Detail Admin Ruang Mabar'
         };
         const hiasanNamaClassMap = {
             'rose_shiny':'name-rose-shiny','cyan_shiny':'name-cyan-shiny',
@@ -152,7 +155,7 @@
             'mint_shiny':'name-mint-shiny','sakura_shiny':'name-sakura-shiny',
             'sunset_shiny':'name-sunset-shiny','ocean_shiny':'name-ocean-shiny',
             'aurora_shiny':'name-aurora-shiny','obsidian_shiny':'name-obsidian-shiny',
-            'golden_sky_shiny':'name-golden-sky-shiny','void_shiny':'name-void-shiny','halloween_pumpkin_name':'name-halloween-pumpkin'
+            'golden_sky_shiny':'name-golden-sky-shiny','void_shiny':'name-void-shiny','halloween_pumpkin_name':'name-halloween-pumpkin','admin_ruang_mabar_name':'name-admin-ruang-mabar'
         };
         const hiasanDetailClassMap = {
             'vip_plus_gold':'profile-detail-vip-plus-card','detail_aurora':'profile-detail-aurora',
@@ -160,7 +163,7 @@
             'detail_prism':'profile-detail-prism','detail_galaxy':'profile-detail-galaxy',
             'detail_solar':'profile-detail-solar','detail_frost':'profile-detail-frost',
             'detail_emerald':'profile-detail-emerald','detail_crimson':'profile-detail-crimson',
-            'detail_celestial':'profile-detail-celestial','halloween_dark_detail':'profile-detail-halloween-haunt'
+            'detail_celestial':'profile-detail-celestial','halloween_dark_detail':'profile-detail-halloween-haunt','admin_ruang_mabar_detail':'profile-detail-admin-ruang-mabar'
         };
 
         // PEMETAAN EMOJI KHUSUS UNTUK MASA AKTIF ITEM
@@ -169,6 +172,11 @@
                 case 'vip_plus_gold':
                 case 'VIP Plus':
                 case 'VIP Plus Member':
+                case 'admin_ruang_mabar_name':
+                case 'admin_ruang_mabar_profile':
+                case 'admin_ruang_mabar_detail':
+                case 'admin_ruang_mabar_box':
+                case 'Admin Ruang Mabar':
                     return '👑';
                 case 'vip_gold':
                 case 'VIP':
@@ -669,19 +677,22 @@
 
         // Hapus item yang masa aktifnya sudah lewat dari inventory dan lepaskan jika sedang dipakai.
         function cleanupExpiredItemsForMember(memberKey, member) {
-            if (!member || !member.itemExpiries) return;
+            if (!member) return;
             const now = Date.now();
             const updates = {};
-            const expiredIds = Object.keys(member.itemExpiries).filter(id => {
-                const exp = Number(member.itemExpiries[id] || 0);
+            const expiries = member.itemExpiries || {};
+            const expiredIds = Object.keys(expiries).filter(id => {
+                const exp = Number(expiries[id] || 0);
                 return exp > 0 && exp <= now;
             });
-            if (!expiredIds.length) return;
+            const adminPassExpired = Number(member.adminRuangMabarExpiresAt || 0) > 0 && Number(member.adminRuangMabarExpiresAt) <= now;
+            if (!expiredIds.length && !adminPassExpired) return;
 
             const categories = [
                 ['unlockedHiasan', 'hiasanNama', 'default'],
                 ['unlockedHiasanProfil', 'hiasanProfil', 'default'],
                 ['unlockedHiasanDetailProfil', 'hiasanDetailProfil', 'default'],
+                ['unlockedKotakNama', 'kotakNama', 'default'],
                 ['unlockedTitles', 'gelar', '-']
             ];
             expiredIds.forEach(id => {
@@ -705,6 +716,14 @@
                 }
             });
 
+            if (adminPassExpired || expiredIds.some(id => ['admin_ruang_mabar_name','admin_ruang_mabar_profile','admin_ruang_mabar_detail','admin_ruang_mabar_box','Admin Ruang Mabar'].includes(id))) {
+                updates[`members/${memberKey}/adminRuangMabar`] = false;
+                updates[`members/${memberKey}/adminRuangMabarExpiresAt`] = null;
+                updates[`members/${memberKey}/boost`] = member.isVipPlus ? 3 : (member.isVip ? 2 : 1);
+                member.adminRuangMabar = false;
+                member.adminRuangMabarExpiresAt = null;
+                member.boost = member.isVipPlus ? 3 : (member.isVip ? 2 : 1);
+            }
             if (expiredIds.includes('vip_plus_gold')) {
                 updates[`members/${memberKey}/isVipPlus`] = false;
                 updates[`members/${memberKey}/isVip`] = false;

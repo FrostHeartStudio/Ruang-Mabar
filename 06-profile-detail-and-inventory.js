@@ -22,7 +22,9 @@
             } else if (member.hiasanNama === 'terpilih') {
                 nameClass = "member-name name-diamond-shiny";
             }
-            else if (hiasanNamaClassMap[member.hiasanNama]) {
+            else if (String(member.hiasanNama || '').trim() === 'admin_ruang_mabar_name') {
+                nameClass = "member-name name-vip-plus-gold";
+            } else if (hiasanNamaClassMap[member.hiasanNama]) {
                 nameClass = "member-name " + hiasanNamaClassMap[member.hiasanNama];
             }
 
@@ -78,8 +80,10 @@
 
             let isGelarVipPlus = (member.gelar && member.gelar.toLowerCase().includes('vip plus'));
             let isGelarVip = (member.gelar && member.gelar.toLowerCase().includes('vip'));
-            const gelarClass = isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar");
-            const gelarHTML = (member.gelar && member.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(member.gelar)}</span>` : '<span style="color:#94a3b8;">-</span>';
+            const isAdminRuangMabar = String(member.gelar || "").trim().toLowerCase() === "admin ruang mabar";
+            const gelarClass = isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"));
+            const gelarLabel = isAdminRuangMabar ? "Admin" : member.gelar;
+            const gelarHTML = (member.gelar && member.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(gelarLabel)}</span>` : '<span style="color:#94a3b8;">-</span>';
             const isOnline = member.onlineStatus === true;
             const statusHTML = isOnline
                 ? '<div style="margin-top: 8px; font-size: 0.88rem; font-weight: 700; color: #16a34a;">🟢 Online</div>'
@@ -187,12 +191,13 @@
             addCategory('nama', 'unlockedHiasan', hiasanNamaMap);
             addCategory('profil', 'unlockedHiasanProfil', hiasanProfilMap);
             addCategory('detail', 'unlockedHiasanDetailProfil', hiasanDetailProfilMap);
-            addCategory('kotak', 'unlockedKotakNama', { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket' });
+            addCategory('kotak', 'unlockedKotakNama', { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar' });
             addCategory('gelar', 'unlockedTitles', {});
             const ticketCount = Math.max(0, Number(member.playTickets || 0));
             if (ticketCount > 0) result.push({ key: 'item:play_ticket', name: 'Play Tiket', count: ticketCount });
             addCategory('lencana', 'unlockedBadges', { immortal: 'Immortal', demon_king: 'Demon King', first_season: 'First Season', halloween_candy_hunter: 'Candy Hunter' });
             if (member.isVip || hasActiveVipPlus(member)) result.push({ key: 'status:vip', name: hasActiveVipPlus(member) ? 'VIP Plus Member Status' : 'VIP Member Status', count: 1 });
+            if (member.adminRuangMabar) result.push({ key: 'status:admin-ruang-mabar', name: 'Gamepass Admin Ruang Mabar', count: 1 });
             return result;
         }
 
@@ -315,7 +320,7 @@
 
             const kotakNamaSelect = document.getElementById('editSelfKotakNamaSelect');
             if (kotakNamaSelect) {
-                const boxNames = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket' };
+                const boxNames = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar' };
                 const ownedBoxes = [...new Set(getItemArray(member.unlockedKotakNama).filter(id => Object.prototype.hasOwnProperty.call(boxNames, id) && isItemAvailable(member, id)))];
                 const currentBox = ownedBoxes.includes(member.kotakNama) ? member.kotakNama : 'default';
                 kotakNamaSelect.innerHTML = '<option value="default">Default (Tanpa Kotak)</option>' + ownedBoxes.map(id => `<option value="${id}">${boxNames[id]}</option>`).join('');
@@ -377,7 +382,7 @@
                 }
 
                 // Kotak Nama
-                const kotakNamaMap = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket' };
+                const kotakNamaMap = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar' };
                 const kotakNamaCounts = getItemCounts(getItemArray(member.unlockedKotakNama).filter(id => isItemAvailable(member, id)));
                 const kotakNamaKeys = Object.keys(kotakNamaCounts);
                 if (kotakNamaKeys.length > 0) {

@@ -111,6 +111,22 @@
                 [
                     { val: 'halloween_candy_hunter', label: 'Halloween - Candy Hunter' }
                 ].forEach(o => { const opt = document.createElement('option'); opt.value = o.val; opt.textContent = o.label; presetSelect.appendChild(opt); });
+            } else if (tipe === 'Gamepass') {
+                gelarContainer.style.display = 'none';
+                [
+                    { val: 'VIP', label: 'VIP Status' },
+                    { val: 'VIP Plus', label: 'VIP Plus Status' },
+                    { val: 'Admin Ruang Mabar', label: 'Admin Ruang Mabar' }
+                ].forEach(o => {
+                    const opt = document.createElement('option');
+                    opt.value = o.val; opt.textContent = o.label;
+                    presetSelect.appendChild(opt);
+                });
+            } else if (tipe === 'Admin Ruang Mabar') {
+                gelarContainer.style.display = 'none';
+                const opt = document.createElement('option');
+                opt.value = 'admin_ruang_mabar'; opt.textContent = 'Paket Admin Ruang Mabar';
+                presetSelect.appendChild(opt);
             } else if (tipe === 'Tiket') {
                 gelarContainer.style.display = 'none';
                 [
@@ -134,8 +150,10 @@
 
         function adminAddShopItem() {
             const nama = document.getElementById('adminShopNama').value.trim();
-            const tipe = document.getElementById('adminShopTipe').value;
-            const preset = document.getElementById('adminShopPreset').value;
+            const tipePilihan = document.getElementById('adminShopTipe').value;
+            const pilihanItem = document.getElementById('adminShopPreset').value;
+            const tipe = tipePilihan === 'Gamepass' ? pilihanItem : tipePilihan;
+            const preset = tipePilihan === 'Gamepass' ? 'none' : pilihanItem;
             const gelarInput = document.getElementById('adminShopGelarInput').value.trim();
             const masaTipe = document.getElementById('adminShopMasaBerlakuTipe').value;
             const masaHari = Number(document.getElementById('adminShopCustomHari').value || 0);
@@ -145,7 +163,9 @@
             const ticketCount = Math.max(1, Number(document.getElementById('adminShopTicketCount')?.value || 1));
 
             if (!nama) { alert("Nama item tidak boleh kosong!"); return; }
+            if (tipe === 'Admin Ruang Mabar' && masaTipe === 'custom' && masaHari < 1) { alert('Isi masa berlaku custom minimal 1 hari.'); return; }
 
+            const editKey = document.getElementById('adminShopEditKey')?.value || '';
             const newItem = {
                 nama: nama,
                 tipe: tipe,
@@ -157,14 +177,70 @@
                 tipePembelian: tipePembelian,
                 harga: harga,
                 stok: stok,
-                createdAt: Date.now()
+                createdAt: editKey ? Number(globalShopData[editKey]?.createdAt || Date.now()) : Date.now()
             };
 
-            alert("✅ Item berhasil ditambahkan ke Shop!");
-            document.getElementById('adminShopNama').value = '';
-            document.getElementById('adminShopHarga').value = '';
-            document.getElementById('adminShopStok').value = '';
-            shopRef.push(newItem);
+            if (editKey) {
+                shopRef.child(editKey).update(newItem).then(() => {
+                    adminCancelShopEdit();
+                    populateAdminShopEditList();
+                    showResultPopup('Item Shop berhasil diperbarui.');
+                }).catch(() => showResultPopup('Gagal memperbarui item Shop.'));
+                return;
+            }
+            shopRef.push(newItem).then(() => {
+                adminCancelShopEdit();
+                populateAdminShopEditList();
+                showResultPopup('Item berhasil ditambahkan ke Shop!');
+            }).catch(() => showResultPopup('Gagal menambahkan item ke Shop.'));
+        }
+
+        function adminLoadShopItemToForm(key) {
+            if (!isAdminLoggedIn || !globalShopData[key]) return;
+            const item = globalShopData[key];
+            document.getElementById('adminShopEditKey').value = key;
+            document.getElementById('adminShopNama').value = item.nama || '';
+            const isGamepassItem = ['VIP', 'VIP Plus', 'Admin Ruang Mabar'].includes(item.tipe);
+            document.getElementById('adminShopTipe').value = isGamepassItem ? 'Gamepass' : (item.tipe || 'Item');
+            updateShopPresetOptions();
+            document.getElementById('adminShopPreset').value = isGamepassItem ? item.tipe : (item.preset || 'none');
+            document.getElementById('adminShopGelarInput').value = item.gelarValue || '';
+            document.getElementById('adminShopTicketCount').value = Math.max(1, Number(item.ticketCount || 1));
+            document.getElementById('adminShopMasaBerlakuTipe').value = item.masaBerlakuTipe || 'permanen';
+            toggleAdminCustomExpiry();
+            document.getElementById('adminShopCustomHari').value = Number(item.masaBerlakuHari || 0);
+            document.getElementById('adminShopTipePembelian').value = item.tipePembelian || 'bebas';
+            document.getElementById('adminShopHarga').value = Number(item.harga || 0);
+            document.getElementById('adminShopStok').value = Number(item.stok || 0);
+            const submit = document.getElementById('adminShopSubmitButton');
+            const cancel = document.getElementById('adminShopCancelEditButton');
+            if (submit) submit.textContent = '💾 Simpan Perubahan Item';
+            if (cancel) cancel.style.display = 'block';
+            document.getElementById('adminShopNama').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function adminCancelShopEdit() {
+            const editKey = document.getElementById('adminShopEditKey');
+            if (editKey) editKey.value = '';
+            ['adminShopNama','adminShopGelarInput','adminShopHarga','adminShopStok'].forEach(id => {
+                const input = document.getElementById(id);
+                if (input) input.value = '';
+            });
+            const submit = document.getElementById('adminShopSubmitButton');
+            const cancel = document.getElementById('adminShopCancelEditButton');
+            if (submit) submit.textContent = '🛒 Tambah ke Shop';
+            if (cancel) cancel.style.display = 'none';
+        }
+
+        function populateAdminShopEditList() {
+            const list = document.getElementById('admin-shop-edit-list');
+            if (!list) return;
+            const keys = Object.keys(globalShopData || {}).sort((a,b) => Number(globalShopData[b]?.createdAt || 0) - Number(globalShopData[a]?.createdAt || 0));
+            if (!keys.length) { list.innerHTML = '<p class="empty-notice">Belum ada item Shop untuk diedit.</p>'; return; }
+            list.innerHTML = keys.map(key => {
+                const item = globalShopData[key] || {};
+                return `<div class="admin-member-row"><span><strong>${escapeHTML(item.nama || 'Item Shop')}</strong><small style="display:block;color:#64748b;">${escapeHTML(item.tipe || 'Item')} · 💎 ${Number(item.harga || 0).toLocaleString('id-ID')} · Stok ${Number(item.stok || 0).toLocaleString('id-ID')}</small></span><button type="button" class="btn-action" style="width:auto;padding:7px 10px;background:#2563eb;" onclick="adminLoadShopItemToForm('${key}')">✏️ Edit</button></div>`;
+            }).join('');
         }
 
         function adminSaveEvent() {
@@ -186,6 +262,8 @@
             const presetLabel = document.getElementById('adminCodePresetLabel');
             const gelarContainer = document.getElementById('adminCodeGelarContainer');
             gelarContainer.style.display = type === 'gelar' ? 'block' : 'none';
+            const adminDuration = document.getElementById('adminCodeAdminDurationContainer');
+            if (adminDuration) adminDuration.style.display = type === 'admin_ruang_mabar' ? 'block' : 'none';
 
             const optionSets = {
                 hiasan_nama: hiasanNamaMap,
@@ -195,7 +273,8 @@
                 lencana: {
                     immortal: 'Immortal',
                     demon_king: 'Demon King',
-                    first_season: 'First Season'
+                    first_season: 'First Season',
+                    halloween_candy_hunter: 'Candy Hunter'
                 }
             };
             const labels = {
@@ -206,7 +285,7 @@
                 lencana: 'Pilih Lencana:'
             };
             const needsPreset = Object.prototype.hasOwnProperty.call(optionSets, type);
-            valueContainer.style.display = ['gelar', 'vip_plus', 'hiasan_nama', 'hiasan_profil', 'hiasan_detail_profil', 'kotak_nama', 'lencana'].includes(type) ? 'none' : 'block';
+            valueContainer.style.display = ['gelar', 'vip_plus', 'admin_ruang_mabar', 'hiasan_nama', 'hiasan_profil', 'hiasan_detail_profil', 'kotak_nama', 'lencana'].includes(type) ? 'none' : 'block';
             presetContainer.style.display = needsPreset ? 'block' : 'none';
             if (needsPreset) {
                 presetLabel.textContent = labels[type];
@@ -215,16 +294,23 @@
                 Object.entries(optionSets[type]).forEach(([id, label]) => {
                     const option = document.createElement('option');
                     option.value = id;
-                    option.textContent = (type === 'lencana' ? ({ immortal: '🏅 ', demon_king: '🌙 ', first_season: '🌟 ' }[id] || '') : '') + label;
+                    option.textContent = (type === 'lencana' ? ({ immortal: '🏅 ', demon_king: '🌙 ', first_season: '🌟 ', halloween_candy_hunter: '🎃 ' }[id] || '') : '') + label;
                     presetSelect.appendChild(option);
                 });
                 if ([...presetSelect.options].some(option => option.value === previous)) presetSelect.value = previous;
             }
         }
 
+        function toggleAdminCodeAdminDuration() {
+            const type = document.getElementById('adminCodeAdminDurationType');
+            const days = document.getElementById('adminCodeAdminDaysContainer');
+            if (type && days) days.style.display = type.value === 'custom' ? 'block' : 'none';
+        }
+
         // Isi pilihan reward redeem sesuai kategori agar hiasan nama, profil, detail, dan lencana tidak tercampur.
         document.addEventListener('DOMContentLoaded', () => {
             toggleAdminRewardInput();
+            toggleAdminCodeAdminDuration();
             document.addEventListener('click', event => {
                 const detailButton = event.target.closest && event.target.closest('.btn-profile-detail');
                 const galleryButton = event.target.closest && event.target.closest('.btn-profile-gallery');
@@ -252,6 +338,9 @@
             if (globalCodesData[codeText]) { alert(" Kode tersebut sudah ada! Gunakan kode lain."); return; }
 
             const redeemMode = document.getElementById('adminCodeRedeemMode').value;
+            const adminDurationType = type === 'admin_ruang_mabar' ? document.getElementById('adminCodeAdminDurationType').value : '';
+            const adminDurationDays = type === 'admin_ruang_mabar' && adminDurationType === 'custom' ? Number(document.getElementById('adminCodeAdminDays').value) : 0;
+            if (type === 'admin_ruang_mabar' && adminDurationType === 'custom' && (!Number.isFinite(adminDurationDays) || adminDurationDays < 1)) { alert('Masukkan jumlah hari minimal 1.'); return; }
 
             const codeData = {
                 type: type,
@@ -259,7 +348,9 @@
                 preset: preset,
                 gelar: gelar,
                 redeemMode: redeemMode,
-                label: type === 'gelar' ? gelar : (type === 'vip_plus' ? 'VIP Plus Member' : (['hiasan_nama','hiasan_profil','hiasan_detail_profil','lencana'].includes(type) ? ((type === 'hiasan_nama' ? hiasanNamaMap[preset] : type === 'hiasan_profil' ? hiasanProfilMap[preset] : type === 'hiasan_detail_profil' ? hiasanDetailProfilMap[preset] : ({immortal:'Immortal',demon_king:'Demon King',first_season:'First Season'}[preset])) || preset) : `${value} ${type}`))
+                adminDurationType: adminDurationType,
+                adminDurationDays: adminDurationDays,
+                label: type === 'gelar' ? gelar : (type === 'vip_plus' ? 'VIP Plus Member' : (type === 'admin_ruang_mabar' ? 'Admin Ruang Mabar' : (['hiasan_nama','hiasan_profil','hiasan_detail_profil','lencana'].includes(type) ? ((type === 'hiasan_nama' ? hiasanNamaMap[preset] : type === 'hiasan_profil' ? hiasanProfilMap[preset] : type === 'hiasan_detail_profil' ? hiasanDetailProfilMap[preset] : ({immortal:'Immortal',demon_king:'Demon King',first_season:'First Season',halloween_candy_hunter:'Candy Hunter'}[preset])) || preset) : `${value} ${type}`)))
             };
 
             alert(`✅ Kode reward ${codeText} berhasil dibuat!`);
@@ -381,4 +472,5 @@
                 row.innerHTML = `<span><strong>${escapeHTML(item.nama)}</strong></span><button class="btn-del-mini" onclick="shopRef.child('${key}').remove()">🗑️ Hapus</button>`;
                 list.appendChild(row);
             });
+            populateAdminShopEditList();
         }
