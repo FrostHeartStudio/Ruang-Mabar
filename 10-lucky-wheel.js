@@ -13,10 +13,10 @@
             { id: "dm_500", name: "Hadiah 500 Diamond", label: "+500 Diamond", chance: 1, color: "#FF990A", type: "diamond", val: 500 },
             { id: "dm_1000", name: "HADIAH BESAR! 1000 Diamond", label: "+1000 Diamond", chance: 0.1, color: "#16B9A7", type: "diamond", val: 1000 },
             { id: "star_10", name: "+10 Star", label: "+10 Star", chance: 2, color: "#4285F4", type: "star", val: 10 },
-            { id: "star_2", name: "+2 Star", label: "+2 Star", chance: 18, color: "#F59E0B", type: "star", val: 2 },
+            { id: "star_2", name: "+2 Star", label: "+2 Star", chance: 15, color: "#F59E0B", type: "star", val: 2 },
             { id: "star_5", name: "+5 Star", label: "+5 Star", chance: 5, color: "#EAB900", type: "star", val: 5 },
-            { id: "star_2", name: "Kamu kalah -2 Star", label: "-2 Star", chance: 15, color: "#0DBA83", type: "star", val: -2 },
-            { id: "star_1", name: "Kamu Kalah -1 Star", label: "-1 Star", chance: 10, color: "#08B5CB", type: "star", val: -1}
+            { id: "star_2", name: "Kamu kalah -2 Star", label: "-2 Star", chance: 10, color: "#0DBA83", type: "star", val: -2 },
+            { id: "star_1", name: "Kamu Kalah -1 Star", label: "-1 Star", chance: 15, color: "#08B5CB", type: "star", val: -1}
         ];
 
         const superWheelPrizes = [
