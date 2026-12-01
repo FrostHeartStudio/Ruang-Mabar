@@ -37,6 +37,7 @@
             <button class="tab-btn" onclick="switchTab('shop')">🛒 Shop</button>
             <button class="tab-btn" onclick="switchTab('event')">🎉 Event</button>
             <button class="tab-btn" onclick="switchTab('personal')">⚙️ Personalisasi</button>
+            <button class="tab-btn" onclick="switchTab('home')">🏠 Home</button>
             <button class="tab-btn" onclick="switchTab('arcade')">🕹 Arcade</button>
             <button class="tab-btn" onclick="switchTab('quest')">🎯 Quest</button>
             <button class="tab-btn" onclick="switchTab('pinjaman')">💰 Pinjaman</button>
@@ -303,6 +304,7 @@
                             <option value="nature">Kotak Nama Nature</option>
                             <option value="cosmic">Kotak Nama Cosmic</option>
                             <option value="admin_ruang_mabar_box">Kotak Nama Admin Ruang Mabar</option>
+                            <option value="christmas_snow_box">Kotak Nama Frost Noel</option>
                         </select>
                     </div>
 
@@ -337,6 +339,16 @@
 
                     </div>
                     <div id="personal-panel-informasi" class="personal-panel">
+                    <div class="form-group">
+                        <label>🧑‍🎨 Foto Profil:</label>
+                        <select id="editSelfFotoProfilSelect" aria-describedby="fotoProfilHint">
+                            <option value="default">Default (Tanpa Foto)</option>
+                            <option value="aurora_cat">Kucing Aurora</option>
+                            <option value="frost_owl">Burung Hantu Frost</option>
+                            <option value="ember_fox">Rubah Ember</option>
+                        </select>
+                        <small id="fotoProfilHint" style="display:block;color:#64748b;margin-top:4px;">Foto profil hanya ditampilkan pada bagian Detail Profil.</small>
+                    </div>
                     <div class="form-group">
                         <label>Nama Member:</label>
                         <input type="text" id="editSelfNama" maxlength="15" placeholder="Nama Baru (maks. 15 karakter)">
@@ -376,6 +388,15 @@
             </div>
         </div>
 
+        <!-- TAB HOME -->
+        <div id="tab-home" class="tab-content">
+            <section class="card-box" aria-labelledby="home-coming-title" style="max-width:620px;margin:28px auto;text-align:center;padding:30px 22px;">
+                <div aria-hidden="true" style="font-size:2.8rem;margin-bottom:12px;">🏠</div>
+                <h2 id="home-coming-title" style="margin:0 0 10px;color:#0f172a;font-size:1.35rem;">Segera Hadir</h2>
+                <p style="margin:0;color:#64748b;line-height:1.6;">Fitur sedang di persiapkan untuk update selanjutnya, pantau terus ya!</p>
+            </section>
+        </div>
+
         <!-- TAB QUEST -->
         <div id="tab-quest" class="tab-content">
             <div class="quest-page">
@@ -397,16 +418,22 @@
 
         <!-- TAB ARCADE -->
         <div id="tab-arcade" class="tab-content">
-            <div class="card-box">
-                <h3 style="color:#0f172a; margin-bottom:5px;">🕹️ Arcade</h3>
-                <p style="font-size:.82rem; color:#64748b;">Tempat menjelajah game dan website milik Ruang Mabar.</p>
-
-                <div class="arcade-card" style="margin-top:14px; text-align:center;" onclick="openLuckyRoyalePage()">
-                    <h3 style="font-size:1.15rem; margin-bottom:5px;">👑 Lucky Royale</h3>
-                    <p style="font-size:.8rem; opacity:.9;">Pilih Lucky Wheel atau Super Wheel untuk mendapatkan hadiah.</p>
+            <div class="arcade-page">
+                <div class="shop-subview-heading arcade-page-heading">
+                    <div class="shop-subview-heading-copy">
+                        <span class="store-eyebrow">RUANG MABAR • ARCADE</span>
+                        <h2>🕹️ Arcade Ruang Mabar</h2>
+                        <p>Jelajahi permainan dan website yang terhubung dengan Ruang Mabar.</p>
+                    </div>
                 </div>
-
-                <div id="arcade-link-list" class="arcade-link-list"></div>
+                <div id="arcadeCategoryView" class="shop-category-view arcade-category-view">
+                    <button type="button" class="shop-category-card shop-category-official" onclick="openLuckyRoyalePage()">
+                        <span class="shop-category-icon" aria-hidden="true">👑</span>
+                        <span class="shop-category-copy"><strong>Lucky Royale</strong><small>Halaman Lucky Royale yang sudah tersedia.</small></span>
+                        <span class="shop-category-arrow" aria-hidden="true">›</span>
+                    </button>
+                    <div id="arcade-link-list" class="arcade-link-list"></div>
+                </div>
             </div>
         </div>
 
@@ -703,6 +730,18 @@
         </div>
     </div>
 
+    <dialog id="arcadeExitConfirmDialog" class="arcade-exit-dialog" aria-labelledby="arcadeExitConfirmTitle" onclose="clearArcadeExitDestination()">
+        <div class="arcade-exit-dialog-content">
+            <div class="arcade-exit-dialog-icon" aria-hidden="true">↗</div>
+            <h2 id="arcadeExitConfirmTitle">Konfirmasi Keluar</h2>
+            <p id="arcadeExitConfirmMessage">Yakin Ingin keluar dari Profil Ruang Mabar dan ke website ini?</p>
+            <div class="arcade-exit-dialog-actions">
+                <button type="button" class="arcade-exit-no" onclick="cancelArcadeExit()">Tidak</button>
+                <button type="button" class="arcade-exit-yes" onclick="confirmArcadeExit()">Iya</button>
+            </div>
+        </div>
+    </dialog>
+
     <!-- MODAL EDIT ARCADE -->
     <div id="arcadeEditModal" class="modal-overlay">
         <div class="modal-content" style="max-width:440px;border-radius:18px;">
@@ -716,6 +755,7 @@
                 <div class="form-group"><label>Nama Arcade</label><input type="text" id="arcadeEditTitle" maxlength="80"></div>
                 <div class="form-group"><label>Deskripsi</label><textarea id="arcadeEditDescription" rows="3" maxlength="250"></textarea></div>
                 <div class="form-group"><label>URL Arcade</label><input type="url" id="arcadeEditLink" placeholder="https://contoh.com"></div>
+                <div class="form-group"><label>Warna Background Card</label><select id="arcadeEditColor"><option value="midnight">Midnight</option><option value="ocean">Ocean Blue</option><option value="violet">Violet</option><option value="emerald">Emerald</option><option value="crimson">Crimson</option></select></div>
                 <button class="btn-action" onclick="saveArcadeEdit()" style="background:linear-gradient(135deg,#4f46e5,#3730a3);">Simpan Perubahan</button>
             </div>
         </div>
@@ -789,6 +829,16 @@
                         <div class="form-group">
                             <label>Link Website:</label>
                             <input type="url" id="adminArcadeLink" placeholder="https://contoh.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Warna Background Card:</label>
+                            <select id="adminArcadeColor">
+                                <option value="midnight">Midnight</option>
+                                <option value="ocean">Ocean Blue</option>
+                                <option value="violet">Violet</option>
+                                <option value="emerald">Emerald</option>
+                                <option value="crimson">Crimson</option>
+                            </select>
                         </div>
                         <button class="btn-action" style="background:#4f46e5;" onclick="adminAddArcadeLink()">🔗 Tautkan Arcade</button>
                     <div class="admin-inline-delete admin-arcade-delete-inline"><h5>🗑️ Hapus Tautan Arcade:</h5><div id="admin-arcade-delete-list" style="margin-bottom:18px;"></div></div>

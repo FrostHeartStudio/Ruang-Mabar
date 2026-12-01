@@ -33,7 +33,8 @@
                     { val: 'obsidian_shiny', label: 'Obsidian Flame' },
                     { val: 'golden_sky_shiny', label: 'Golden Sky' },
                     { val: 'void_shiny', label: 'Void Eclipse' },
-                    { val: 'halloween_pumpkin_name', label: 'Halloween - Pumpkin Glow' }
+                    { val: 'halloween_pumpkin_name', label: 'Halloween - Pumpkin Glow' },
+                    { val: 'christmas_ice_shiny', label: 'Natal - Frost Noel Shiny' }
                 ];
                 opts.forEach(o => {
                     const opt = document.createElement('option');
@@ -61,6 +62,7 @@
                     { val: 'frost_relic', label: 'Hiasan Profil Relik Es' },
                     { val: 'desert_mirage', label: 'Hiasan Profil Mirage Gurun' },
                     { val: 'deep_space', label: 'Hiasan Profil Deep Space' },
+                    { val: 'christmas_village_frame', label: 'Natal - Desa Natal Bersalju' },
                 ];
                 opts.forEach(o => {
                     const opt = document.createElement('option');
@@ -75,7 +77,8 @@
                     { val: 'frost', label: 'Kotak Nama Frost' },
                     { val: 'nature', label: 'Kotak Nama Nature' },
                     { val: 'cosmic', label: 'Kotak Nama Cosmic' },
-                    { val: 'halloween_candy_box', label: 'Halloween - Candy Basket' }
+                    { val: 'halloween_candy_box', label: 'Halloween - Candy Basket' },
+                    { val: 'christmas_snow_box', label: 'Natal - Kotak Nama Frost Noel' }
                 ].forEach(o => { const opt = document.createElement('option'); opt.value = o.val; opt.textContent = o.label; presetSelect.appendChild(opt); });
             } else if (tipe === 'Hiasan Detail Profil') {
                 gelarContainer.style.display = 'none';
@@ -90,7 +93,8 @@
                     { val: 'detail_emerald', label: 'Jantung Emerald' },
                     { val: 'detail_crimson', label: 'Nebula Crimson' },
                     { val: 'detail_celestial', label: 'Arus Celestial' },
-                    { val: 'halloween_dark_detail', label: 'Halloween - Midnight Haunt' }
+                    { val: 'halloween_dark_detail', label: 'Halloween - Midnight Haunt' },
+                    { val: 'christmas_forest_detail', label: 'Natal - Hutan Natal Bersalju' }
                 ];
                 opts.forEach(o => {
                     const opt = document.createElement('option');
@@ -269,7 +273,7 @@
                 hiasan_nama: hiasanNamaMap,
                 hiasan_profil: hiasanProfilMap,
                 hiasan_detail_profil: hiasanDetailProfilMap,
-                kotak_nama: { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic' },
+                kotak_nama: { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', christmas_snow_box: 'Kotak Nama Frost Noel' },
                 lencana: {
                     immortal: 'Immortal',
                     demon_king: 'Demon King',
@@ -358,10 +362,20 @@
             codesRef.child(codeText).set(codeData);
         }
 
+        const arcadeCardThemes = {
+            midnight: { background: 'linear-gradient(135deg,#111827,#334155)', border: '#64748b', shadow: 'rgba(15,23,42,.22)' },
+            ocean: { background: 'linear-gradient(135deg,#0c4a6e,#2563eb)', border: '#60a5fa', shadow: 'rgba(37,99,235,.22)' },
+            violet: { background: 'linear-gradient(135deg,#4c1d95,#7c3aed)', border: '#a78bfa', shadow: 'rgba(124,58,237,.22)' },
+            emerald: { background: 'linear-gradient(135deg,#064e3b,#059669)', border: '#34d399', shadow: 'rgba(5,150,105,.22)' },
+            crimson: { background: 'linear-gradient(135deg,#7f1d1d,#dc2626)', border: '#f87171', shadow: 'rgba(220,38,38,.22)' }
+        };
+        let pendingArcadeDestination = '';
+
         function adminAddArcadeLink() {
             const judul = document.getElementById('adminArcadeJudul').value.trim();
             const deskripsi = document.getElementById('adminArcadeDeskripsi').value.trim();
             const link = document.getElementById('adminArcadeLink').value.trim();
+            const backgroundColor = document.getElementById('adminArcadeColor')?.value || 'midnight';
 
             if (!judul || !link) { alert("Judul dan Link wajib diisi!"); return; }
 
@@ -369,9 +383,9 @@
             document.getElementById('adminArcadeJudul').value = '';
             document.getElementById('adminArcadeDeskripsi').value = '';
             document.getElementById('adminArcadeLink').value = '';
-            arcadeRef.push({ judul, deskripsi, link, createdAt: Date.now() });
+            document.getElementById('adminArcadeColor').value = 'midnight';
+            arcadeRef.push({ judul, deskripsi, link, backgroundColor, createdAt: Date.now() });
         }
-
 
         function openArcadeSite(judul, link) {
             const destination = String(link || '').trim();
@@ -390,8 +404,29 @@
                 showResultPopup('Link website Arcade tidak valid.');
                 return;
             }
-            const confirmed = window.confirm(`Yakin, ingin pergi ke ${String(judul || 'website ini')} dan menutup Profil Ruang Mabar?`);
-            if (confirmed) window.location.href = parsedUrl.href;
+            pendingArcadeDestination = parsedUrl.href;
+            const dialog = document.getElementById('arcadeExitConfirmDialog');
+            const message = document.getElementById('arcadeExitConfirmMessage');
+            message.textContent = `Yakin Ingin keluar dari Profil Ruang Mabar dan ke ${String(judul || 'website ini')}?`;
+            if (dialog && !dialog.open) dialog.showModal();
+        }
+
+        function clearArcadeExitDestination() {
+            pendingArcadeDestination = '';
+        }
+
+        function cancelArcadeExit() {
+            const dialog = document.getElementById('arcadeExitConfirmDialog');
+            if (dialog?.open) dialog.close();
+            pendingArcadeDestination = '';
+        }
+
+        function confirmArcadeExit() {
+            const destination = pendingArcadeDestination;
+            const dialog = document.getElementById('arcadeExitConfirmDialog');
+            if (dialog?.open) dialog.close();
+            pendingArcadeDestination = '';
+            if (destination) window.location.href = destination;
         }
 
         function renderArcadeLinks() {
@@ -407,16 +442,23 @@
             keys.forEach(key => {
                 const item = globalArcadeData[key] || {};
                 const card = document.createElement('div');
-                card.className = 'arcade-card';
-                card.style.marginTop = '12px';
+                card.className = 'shop-category-card shop-category-market arcade-link-card';
                 card.style.position = 'relative';
+                const theme = arcadeCardThemes[item.backgroundColor] || arcadeCardThemes.midnight;
+                card.style.background = theme.background;
+                card.style.borderColor = theme.border;
+                card.style.boxShadow = '0 7px 18px ' + theme.shadow;
                 card.setAttribute('role', 'link');
                 card.setAttribute('tabindex', '0');
                 card.innerHTML = `
                     ${isAdminLoggedIn ? `<button type="button" title="Edit Arcade" aria-label="Edit Arcade" style="position:absolute;top:9px;right:9px;width:34px;height:34px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);color:white;cursor:pointer;z-index:2;" onclick="event.stopPropagation();openArcadeEdit('${key}')">✏️</button>` : ''}
-                    <div style="padding-right:${isAdminLoggedIn ? '42px' : '0'};"><h4 style="font-size:.98rem;margin-bottom:4px;">${escapeHTML(item.judul || 'Arcade')}</h4>
-                    ${item.deskripsi ? `<p style="font-size:.78rem;opacity:.86;line-height:1.45;margin-bottom:8px;">${escapeHTML(item.deskripsi)}</p>` : ''}
-                    <span style="display:inline-block;text-decoration:underline;font-size:.88rem;">Buka website ↗</span></div>
+                    <span class="shop-category-icon" aria-hidden="true">🎮</span>
+                    <span class="shop-category-copy" style="padding-right:${isAdminLoggedIn ? '38px' : '0'};">
+                        <strong>${escapeHTML(item.judul || 'Arcade')}</strong>
+                        ${item.deskripsi ? `<small>${escapeHTML(item.deskripsi)}</small>` : ''}
+                        <small class="arcade-link-action">Buka website ↗</small>
+                    </span>
+                    <span class="shop-category-arrow" aria-hidden="true">›</span>
                 `;
                 card.addEventListener('click', () => openArcadeSite(item.judul || 'Arcade', item.link || ''));
                 card.addEventListener('keydown', (event) => {
@@ -437,6 +479,7 @@
             document.getElementById('arcadeEditTitle').value = item.judul || '';
             document.getElementById('arcadeEditDescription').value = item.deskripsi || '';
             document.getElementById('arcadeEditLink').value = item.link || '';
+            document.getElementById('arcadeEditColor').value = arcadeCardThemes[item.backgroundColor] ? item.backgroundColor : 'midnight';
             openModal('arcadeEditModal');
         }
 
@@ -446,11 +489,12 @@
             const judul = document.getElementById('arcadeEditTitle').value.trim();
             const deskripsi = document.getElementById('arcadeEditDescription').value.trim();
             const link = document.getElementById('arcadeEditLink').value.trim();
+            const backgroundColor = document.getElementById('arcadeEditColor')?.value || 'midnight';
             if (!globalArcadeData[key]) return;
             if (!judul) { showResultPopup('Nama Arcade tidak boleh kosong.'); return; }
             if (!/^https?:\/\//i.test(link)) { showResultPopup('URL Arcade harus diawali http:// atau https://.'); return; }
             try {
-                await arcadeRef.child(key).update({ judul, deskripsi, link });
+                await arcadeRef.child(key).update({ judul, deskripsi, link, backgroundColor });
                 closeModal('arcadeEditModal');
                 showResultPopup('Informasi Arcade berhasil diperbarui!');
             } catch (e) { showResultPopup('Gagal memperbarui Arcade. Coba lagi.'); }

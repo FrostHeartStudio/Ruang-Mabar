@@ -46,6 +46,8 @@
             else if (chat.hiasanProfil === 'frost_relic') decorClass += ' decor-frost-relic';
             else if (chat.hiasanProfil === 'desert_mirage') decorClass += ' decor-desert-mirage';
             else if (chat.hiasanProfil === 'deep_space') decorClass += ' decor-deep-space';
+            else if (chat.hiasanProfil === 'halloween_haunted_profile') decorClass += ' decor-halloween-haunted';
+            else if (chat.hiasanProfil === 'admin_ruang_mabar_profile') decorClass += ' decor-admin-ruang-mabar';
 
             const chatCard = document.createElement('div');
             chatCard.className = decorClass + ' chat-list-card';
@@ -62,12 +64,15 @@
             else if (chat.hiasanNama === 'spesial_ungu') nameClass = 'member-name name-purple-shiny';
             else if (chat.hiasanNama === 'keberuntungan') nameClass = 'member-name name-red-shiny';
             else if (chat.hiasanNama === 'terpilih') nameClass = 'member-name name-diamond-shiny';
+            else if (chat.hiasanNama === 'admin_ruang_mabar_name') nameClass = 'member-name name-vip-plus-gold';
             else if (hiasanNamaClassMap[chat.hiasanNama]) nameClass = 'member-name ' + hiasanNamaClassMap[chat.hiasanNama];
 
-            const gelar = chat.gelar || '';
+            const gelarRaw = String(chat.gelar || '').trim();
+            const isAdminRuangMabar = gelarRaw.toLowerCase() === 'admin ruang mabar';
+            const gelar = isAdminRuangMabar ? 'Admin' : gelarRaw;
             const isGelarVipPlus = gelar && gelar.toLowerCase().includes('vip plus');
             const isGelarVip = gelar && gelar.toLowerCase().includes('vip');
-            const gelarClass = isGelarVipPlus ? 'member-gelar vip-plus' : (isGelarVip ? 'member-gelar vip' : 'member-gelar');
+            const gelarClass = (isAdminRuangMabar || isGelarVipPlus) ? 'member-gelar vip-plus' : (isGelarVip ? 'member-gelar vip' : 'member-gelar');
             const gelarHTML = (gelar && gelar !== '-') ? `<span class="${gelarClass}" style="font-size:0.7rem; padding:1px 8px;">${escapeHTML(gelar)}</span>` : '';
             const senderName = chat.sender || chat.nama || chat.username || 'Member';
 
@@ -81,7 +86,7 @@
                 <div class="chat-message-text" style="font-size: 0.95rem; word-break: break-word; margin-bottom: 18px;">
                     ${escapeHTML(chat.text || '')}
                 </div>
-                <div style="position: absolute; bottom: 8px; right: 14px; font-size: 0.72rem; color: #64748b; font-weight: 600;">
+                <div class="chat-message-timestamp" style="position: absolute; bottom: 8px; right: 14px; font-size: 0.72rem; color: #64748b; font-weight: 600;">
                     ${time}
                 </div>
             `;

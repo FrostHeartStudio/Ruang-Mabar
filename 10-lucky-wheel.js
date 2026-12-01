@@ -2,25 +2,25 @@
 // Keep this file loaded in the order declared in index.html.
         // ARCADE & LUCKY WHEEL
         const wheelPrizes = [
-            { id: "ocean_shiny", name: "Hiasan Ocean Abbys", label: "Ocean Shiny", chance: 2, color: "#F4434F", type: "hiasan_nama" },
+            { id: "sunset_shiny", name: "Hiasan Sunset Shiny", label: "Sunset Shiny", chance: 2, color: "#F4434F", type: "hiasan_nama" },
             { id: "play_ticket_1", name: "1 Play Tiket", label: "Play Tiket", chance: 1.5, color: "#F2C400", type: "play_ticket", val: 1 },
             { id: "super_ticket_1", name: "1 Super Tiket", label: "Super Tiket", chance: 2, color: "#7C3AED", type: "super_ticket", val: 1 },
-            { id: "aurora_cerah", name: "Hiasan Langit Malam", label: "Langit Malam", chance: 1, color: "#26B9E8", type: "hiasan_profil" },
-            { id: "neon_matrix", name: "Hiasan Neon Matrix", label: "???", chance: 0.5, color: "#A94CEB", type: "hiasan_profil" },
+            { id: "frost_relic", name: "Hiasan Relik Es", label: "Frost Relic", chance: 1, color: "#26B9E8", type: "hiasan_profil" },
+            { id: "detail_circuit", name: "Hiasan Cyber Circuit", label: "???", chance: 0.8, color: "#A94CEB", type: "hiasan__detail_profil" },
             { id: "dm_300", name: "-300 Diamond", label: "-300 Diamond", chance: 1, color: "#6858F5", type: "diamond", val: -300 },
             { id: "dm_100", name: "Hadiah 100 Diamond", label: "+100 Diamond", chance: 5, color: "#8950F5", type: "diamond", val: 100 },
             { id: "dm_250", name: "Hadiah 250 Diamond", label: "+250 Diamond", chance: 3, color: "#19C85A", type: "diamond", val: 250 },
             { id: "dm_500", name: "Hadiah 500 Diamond", label: "+500 Diamond", chance: 1, color: "#FF990A", type: "diamond", val: 500 },
             { id: "dm_1000", name: "HADIAH BESAR! 1000 Diamond", label: "+1000 Diamond", chance: 0.1, color: "#16B9A7", type: "diamond", val: 1000 },
             { id: "star_10", name: "+10 Star", label: "+10 Star", chance: 2, color: "#4285F4", type: "star", val: 10 },
-            { id: "star_2", name: "+2 Star", label: "+2 Star", chance: 15, color: "#F59E0B", type: "star", val: 2 },
+            { id: "star_2", name: "+2 Star", label: "+2 Star", chance: 18, color: "#F59E0B", type: "star", val: 2 },
             { id: "star_5", name: "+5 Star", label: "+5 Star", chance: 5, color: "#EAB900", type: "star", val: 5 },
-            { id: "star_2", name: "Kamu kalah -2 Star", label: "-2 Star", chance: 10, color: "#0DBA83", type: "star", val: -2 },
-            { id: "star_1", name: "Kamu Kalah -1 Star", label: "-1 Star", chance: 15, color: "#08B5CB", type: "star", val: -1}
+            { id: "star_2", name: "Kamu kalah -2 Star", label: "-2 Star", chance: 15, color: "#0DBA83", type: "star", val: -2 },
+            { id: "star_1", name: "Kamu Kalah -1 Star", label: "-1 Star", chance: 10, color: "#08B5CB", type: "star", val: -1}
         ];
 
         const superWheelPrizes = [
-            { id: 'neon_matrix', name: 'Neon Matrix', label: 'Neon Matrix', chance: 5, color: '#22c55e', type: 'hiasan_profil' },
+            { id: 'halloween_haunted_profile', name: 'Hiasan Hunted', label: 'Hallowen Event', chance: 5, color: '#22c55e', type: 'hiasan_profil' },
             { id: 'super_diamond_2000', name: '2000 Diamond', label: '2000 Diamond', chance: 0.5, color: '#38bdf8', type: 'diamond', val: 2000 },
             { id: 'super_dm_500', name: '-500 Diamond', label: '-500 Diamond', chance: 2, color: '#6858F5', type: 'diamond', val: -500 },
             { id: 'super_star_25', name: '+25 Star', label: '+25 Star', chance:1, color: '#f59e0b', type: 'star', val: 25},

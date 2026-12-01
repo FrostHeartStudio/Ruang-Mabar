@@ -62,16 +62,47 @@
         let globalArcadeData = {};
         let activeLoggedInMemberKey = null;
         let presenceMemberKey = null;
+        let activeMemberActivityStatus = 'online';
         let lastKnownMemberStars = {};
         let questTimeTicker = null;
 
+        function getActivityStatusForTab(tabName) {
+            if (tabName === 'personal' || tabName === 'personalisasi') return 'personal';
+            if (tabName === 'home') return 'home';
+            if (tabName === 'arcade') return 'arcade';
+            if (tabName === 'event') return 'event';
+            return 'online';
+        }
+
+        function getMemberPresenceDisplay(member) {
+            if (!member || member.onlineStatus !== true) {
+                return { label: 'Offline', icon: '⚫', color: '#64748b' };
+            }
+            const statuses = {
+                personal: { label: 'Pergi ke Personalisasi', icon: '🟡', color: '#ca8a04' },
+                home: { label: 'Berada di Rumah', icon: '🩵', color: '#38bdf8' },
+                arcade: { label: 'Bermain Arcade', icon: '🟣', color: '#a855f7' },
+                event: { label: 'Bermain Event', icon: '🟣', color: '#a855f7' }
+            };
+            return statuses[member.activityStatus] || { label: 'Online', icon: '🟢', color: '#16a34a' };
+        }
+
+        function setMemberActivityStatus(status) {
+            if (!activeLoggedInMemberKey) return;
+            const allowedStatuses = ['online', 'personal', 'home', 'arcade', 'event'];
+            if (!allowedStatuses.includes(status)) status = 'online';
+            activeMemberActivityStatus = status;
+            database.ref('members/' + activeLoggedInMemberKey + '/activityStatus').set(status);
+        }
+
         function setMemberOnlineStatus(memberKey, isOnline) {
             if (!memberKey) return;
-            const statusRef = database.ref(`members/${memberKey}/onlineStatus`);
+            const statusRef = database.ref('members/' + memberKey + '/onlineStatus');
             if (isOnline) {
                 statusRef.onDisconnect().set(false);
                 statusRef.set(true);
                 presenceMemberKey = memberKey;
+                if (memberKey === activeLoggedInMemberKey) setMemberActivityStatus(activeMemberActivityStatus);
             } else {
                 statusRef.onDisconnect().cancel();
                 statusRef.set(false);
@@ -108,6 +139,7 @@
             'golden_sky_shiny': 'Golden Sky',
             'void_shiny': 'Void Eclipse',
             'halloween_pumpkin_name': 'Pumpkin Glow',
+            'christmas_ice_shiny': 'Frost Noel Shiny',
             'admin_ruang_mabar_name': 'Admin Ruang Mabar'
         };
 
@@ -131,6 +163,7 @@
             'deep_space': 'Hiasan Profil Deep Space',
             'halloween_haunted_profile': 'Haunted Pumpkin',
             'admin_ruang_mabar_profile': 'Hiasan Profil Admin Ruang Mabar',
+            'christmas_village_frame': 'Desa Natal Bersalju',
         };
         const hiasanDetailProfilMap = {
             'vip_plus_gold': 'Hiasan Detail Profil VIP Plus',
@@ -145,7 +178,8 @@
             'detail_crimson': 'Nebula Crimson',
             'detail_celestial': 'Arus Celestial',
             'halloween_dark_detail': 'Midnight Haunt',
-            'admin_ruang_mabar_detail': 'Hiasan Detail Admin Ruang Mabar'
+            'admin_ruang_mabar_detail': 'Hiasan Detail Admin Ruang Mabar',
+            'christmas_forest_detail': 'Hutan Natal Bersalju'
         };
         const hiasanNamaClassMap = {
             'rose_shiny':'name-rose-shiny','cyan_shiny':'name-cyan-shiny',
@@ -155,7 +189,7 @@
             'mint_shiny':'name-mint-shiny','sakura_shiny':'name-sakura-shiny',
             'sunset_shiny':'name-sunset-shiny','ocean_shiny':'name-ocean-shiny',
             'aurora_shiny':'name-aurora-shiny','obsidian_shiny':'name-obsidian-shiny',
-            'golden_sky_shiny':'name-golden-sky-shiny','void_shiny':'name-void-shiny','halloween_pumpkin_name':'name-halloween-pumpkin','admin_ruang_mabar_name':'name-admin-ruang-mabar'
+            'golden_sky_shiny':'name-golden-sky-shiny','void_shiny':'name-void-shiny','halloween_pumpkin_name':'name-halloween-pumpkin','christmas_ice_shiny':'name-christmas-ice-shiny','admin_ruang_mabar_name':'name-vip-plus-gold'
         };
         const hiasanDetailClassMap = {
             'vip_plus_gold':'profile-detail-vip-plus-card','detail_aurora':'profile-detail-aurora',
@@ -163,7 +197,7 @@
             'detail_prism':'profile-detail-prism','detail_galaxy':'profile-detail-galaxy',
             'detail_solar':'profile-detail-solar','detail_frost':'profile-detail-frost',
             'detail_emerald':'profile-detail-emerald','detail_crimson':'profile-detail-crimson',
-            'detail_celestial':'profile-detail-celestial','halloween_dark_detail':'profile-detail-halloween-haunt','admin_ruang_mabar_detail':'profile-detail-admin-ruang-mabar'
+            'detail_celestial':'profile-detail-celestial','halloween_dark_detail':'profile-detail-halloween-haunt','admin_ruang_mabar_detail':'profile-detail-admin-ruang-mabar','christmas_forest_detail':'profile-detail-christmas-forest'
         };
 
         // PEMETAAN EMOJI KHUSUS UNTUK MASA AKTIF ITEM
@@ -209,6 +243,7 @@
                 case 'vip_plus_gold':
                 case 'VIP Plus':
                 case 'VIP Plus Member':
+                case 'Admin Ruang Mabar':
                     return 'duration-gold-shiny';
                 case 'vip_gold':
                 case 'VIP':
@@ -606,7 +641,7 @@
 
         async function switchTab(tabName, pushHistory = true) {
             // Pengguna yang belum login hanya boleh membuka Profil dan Personalisasi.
-            if (tabName !== 'profil' && tabName !== 'personal' && tabName !== 'personalisasi' && !activeLoggedInMemberKey) {
+            if (tabName !== 'profil' && tabName !== 'personal' && tabName !== 'personalisasi' && tabName !== 'home' && !activeLoggedInMemberKey) {
                 showResultPopup('Login dulu untuk mengakses kategori ini.');
                 return;
             }
@@ -641,6 +676,7 @@
             if (targetTab) targetTab.classList.add('active');
             if (tabName === 'shop' && typeof showShopView === 'function') showShopView('categories');
             if (tabName === 'leaderboard') ensureLeaderboardSnapshot();
+            if (activeLoggedInMemberKey) setMemberActivityStatus(getActivityStatusForTab(tabName));
 
             if (pushHistory) {
                 history.pushState({ tab: tabName, modal: null }, '');

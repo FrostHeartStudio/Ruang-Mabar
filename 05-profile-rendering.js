@@ -1,6 +1,41 @@
 // Ruang Mabar module: 05-profile-rendering.js
 // Keep this file loaded in the order declared in index.html.
         // RENDER PROFIL MEMBER DENGAN EFEK SHINY DAN EMOJI PADA MASA AKTIF
+
+        function getCompactProfileDurationEntries(member) {
+            const expiries = member && member.itemExpiries ? member.itemExpiries : {};
+            const now = Date.now();
+            const entries = [];
+            const adminItemIds = ['admin_ruang_mabar_name', 'admin_ruang_mabar_profile', 'admin_ruang_mabar_detail', 'admin_ruang_mabar_box', 'Admin Ruang Mabar'];
+            const adminItemExpiries = adminItemIds.map(id => Number(expiries[id] || 0)).filter(exp => exp > now);
+            let adminExpiry = Number(member && member.adminRuangMabarExpiresAt || 0);
+            if (!(adminExpiry > now) && adminItemExpiries.length) adminExpiry = Math.min(...adminItemExpiries);
+            if (adminExpiry > now) entries.push({ itemId: 'Admin Ruang Mabar', itemName: 'Admin Ruang Mabar', exp: adminExpiry });
+
+            const vipPlusExpiry = Number(expiries.vip_plus_gold || 0);
+            const vipExpiry = Number(expiries.vip_gold || 0);
+            if (vipPlusExpiry > now) entries.push({ itemId: 'VIP Plus Member', itemName: 'VIP Plus Member', exp: vipPlusExpiry });
+            else if (vipExpiry > now && !hasActiveVipPlus(member)) entries.push({ itemId: 'VIP Member', itemName: 'VIP Member', exp: vipExpiry });
+
+            const groupedIds = new Set([...adminItemIds, 'vip_plus_gold', 'vip_gold']);
+            Object.keys(expiries).forEach(itemId => {
+                const exp = Number(expiries[itemId] || 0);
+                if (exp <= now || groupedIds.has(itemId)) return;
+                let itemName = itemId;
+                if (hiasanNamaMap[itemId]) itemName = hiasanNamaMap[itemId];
+                else if (hiasanProfilMap[itemId]) itemName = hiasanProfilMap[itemId];
+                else if (hiasanDetailProfilMap[itemId]) itemName = hiasanDetailProfilMap[itemId];
+                entries.push({ itemId, itemName, exp });
+            });
+            return entries.sort((a, b) => a.exp - b.exp);
+        }
+
+        function formatProfileDurationRemaining(expiry) {
+            const diffMs = Math.max(0, Number(expiry) - Date.now());
+            const daysLeft = Math.floor(diffMs / 86400000);
+            const hoursLeft = Math.floor((diffMs % 86400000) / 3600000);
+            return daysLeft > 0 ? `${daysLeft} Hari ${hoursLeft} Jam` : `${hoursLeft} Jam`;
+        }
         function getProfileBadgesHTML(member) {
             const badgeNames = {
                 immortal: { icon: '🏅', label: 'Immortal', cls: 'immortal' },
@@ -81,6 +116,8 @@
                     decorClass += " decor-halloween-haunted";
                 } else if (item.hiasanProfil === 'admin_ruang_mabar_profile') {
                     decorClass += " decor-admin-ruang-mabar";
+                } else if (item.hiasanProfil === 'christmas_village_frame') {
+                    decorClass += " decor-christmas-village";
                 }
 
                 let nameClass = "member-name";
@@ -114,33 +151,15 @@
 
                 const calculatedRank = getRankFromBintang(item.bintang, item.rank);
 
-                // Indikator Masa Aktif: Card hanya menampilkan 2 item yang paling cepat berakhir
+                // Masa aktif VIP, VIP Plus, dan Admin ditampilkan sebagai satu paket.
                 let durationItemsCardHTML = '';
-                const now = Date.now();
-                if (item.itemExpiries) {
-                    const activeDurationItems = Object.keys(item.itemExpiries)
-                        .map(itemId => ({ itemId, exp: Number(item.itemExpiries[itemId]) }))
-                        .filter(entry => entry.exp > now)
-                        .sort((a, b) => a.exp - b.exp)
-                        .slice(0, 2);
-
-                    activeDurationItems.forEach(({ itemId, exp }) => {
-                        const diffMs = exp - now;
-                        const daysLeft = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-                        const hoursLeft = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                        const timeStr = daysLeft > 0 ? `${daysLeft} Hari ${hoursLeft} Jam` : `${hoursLeft} Jam`;
-
-                        let itemName = itemId;
-                        if (hiasanNamaMap[itemId]) itemName = hiasanNamaMap[itemId];
-                        else if (hiasanProfilMap[itemId]) itemName = hiasanProfilMap[itemId];
-                        else if (hiasanDetailProfilMap[itemId]) itemName = hiasanDetailProfilMap[itemId];
-
-                        const emoji = getItemDurationEmoji(itemId);
-                        const shinyClass = getItemDurationShinyClass(itemId);
-
-                        durationItemsCardHTML += `<div style="font-size: 0.8rem; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 4px;"><span class="${shinyClass}">${emoji} ${escapeHTML(itemName)}: ${timeStr}</span></div>`;
-                    });
-                }
+                const activeDurationItems = getCompactProfileDurationEntries(item).slice(0, 2);
+                activeDurationItems.forEach(({ itemId, itemName, exp }) => {
+                    const timeStr = formatProfileDurationRemaining(exp);
+                    const emoji = getItemDurationEmoji(itemId);
+                    const shinyClass = getItemDurationShinyClass(itemId);
+                    durationItemsCardHTML += `<div style="font-size:0.8rem;font-weight:700;margin-top:4px;display:flex;align-items:center;gap:4px;"><span class="${shinyClass}">${emoji} ${escapeHTML(itemName)}: ${timeStr}</span></div>`;
+                });
 
                 const card = document.createElement('div');
                 card.className = decorClass;
@@ -209,7 +228,7 @@
         function renderPlayerNameWithBox(member, nameClass, displayName, inlineStyle = '') {
             const safeName = escapeHTML(displayName || 'Tanpa Nama');
             const safeStyle = inlineStyle ? ` style="${inlineStyle}"` : '';
-            const box = member && ['royal','neon','frost','nature','cosmic','halloween_candy_box'].includes(String(member.kotakNama || '')) ? String(member.kotakNama) : '';
+            const box = member && ['royal','neon','frost','nature','cosmic','halloween_candy_box','admin_ruang_mabar_box','christmas_snow_box'].includes(String(member.kotakNama || '')) ? String(member.kotakNama) : '';
             const nameHTML = `<span class="${nameClass}"${safeStyle}>${safeName}</span>`;
             return box ? `<span class="member-name-box-frame name-box-${box}">${nameHTML}</span>` : nameHTML;
         }

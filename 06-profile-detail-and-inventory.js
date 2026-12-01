@@ -1,5 +1,18 @@
 // Ruang Mabar module: 06-profile-detail-and-inventory.js
 // Keep this file loaded in the order declared in index.html.
+        // Ikon Foto Profil hanya dirender pada Detail Profil. Semua artwork berupa SVG inline lokal.
+        function renderFotoProfilIcon(iconId) {
+            const icons = {
+                aurora_cat: { name: 'Kucing Aurora', svg: '<circle cx="32" cy="32" r="29" fill="url(#auroraBg)"/><path d="M13 26 16 10l12 9h8l12-9 3 16v10c0 12-8 20-19 20S13 48 13 36Z" fill="#d9f7ff"/><path d="M20 35q4-5 8 0M36 35q4-5 8 0" fill="none" stroke="#244b73" stroke-width="3" stroke-linecap="round"/><path d="M28 43q4 4 8 0" fill="none" stroke="#d977a8" stroke-width="2.5" stroke-linecap="round"/><path d="M31 38h2l-1 2Z" fill="#d977a8"/><path d="M8 47q8-8 15-3m33 3q-8-8-15-3" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>' },
+                frost_owl: { name: 'Burung Hantu Frost', svg: '<circle cx="32" cy="32" r="29" fill="url(#frostBg)"/><path d="M13 25 17 9l12 10h6L47 9l4 16v13c0 13-8 20-19 20S13 51 13 38Z" fill="#e7f6ff"/><circle cx="24" cy="33" r="7" fill="#fff"/><circle cx="40" cy="33" r="7" fill="#fff"/><circle cx="24" cy="33" r="3" fill="#23527a"/><circle cx="40" cy="33" r="3" fill="#23527a"/><path d="m29 42 3-4 3 4-3 4Z" fill="#e6a23c"/><path d="M19 48q13 8 26 0" fill="none" stroke="#8fc9e8" stroke-width="3" stroke-linecap="round"/>' },
+                ember_fox: { name: 'Rubah Ember', svg: '<circle cx="32" cy="32" r="29" fill="url(#emberBg)"/><path d="M10 30 15 8l16 12h2L49 8l5 22c0 17-9 26-22 26S10 47 10 30Z" fill="#f28b48"/><path d="M16 28 19 15l10 8M48 28 45 15l-10 8" fill="#ffe0b5"/><path d="M17 37q6-9 13 0M34 37q7-9 13 0" fill="none" stroke="#6b321f" stroke-width="3" stroke-linecap="round"/><path d="M27 43q5 5 10 0l-5-4Z" fill="#fff1dc"/><path d="M30 40h4l-2 3Z" fill="#6b321f"/><path d="M25 49q7 5 14 0" fill="none" stroke="#fff1dc" stroke-width="3" stroke-linecap="round"/>' }
+            };
+            const selected = icons[iconId];
+            if (!selected) return '<div role="img" aria-label="Foto profil default tanpa gambar" style="width:76px;height:76px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:rgba(148,163,184,.14);border:2px dashed #94a3b8;color:#94a3b8;"><svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><circle cx="32" cy="22" r="11" fill="currentColor"/><path d="M10 56c2-13 10-19 22-19s20 6 22 19" fill="currentColor"/></svg></div>';
+            const gradients = iconId === 'aurora_cat' ? '<linearGradient id="auroraBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#164e63"/><stop offset=".55" stop-color="#6366f1"/><stop offset="1" stop-color="#a5f3fc"/></linearGradient>' : iconId === 'frost_owl' ? '<linearGradient id="frostBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0c4a6e"/><stop offset=".55" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>' : '<linearGradient id="emberBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7c2d12"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#fed7aa"/></linearGradient>';
+            return `<div role="img" aria-label="Foto profil: ${selected.name}" title="${selected.name}" style="width:76px;height:76px;margin:0 auto 12px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(15,23,42,.25);"><svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><defs>${gradients}</defs>${selected.svg}</svg></div>`;
+        }
+
         // BUKA DETAIL PROFIL MODAL DENGAN MASA AKTIF SHINY DAN EMOJI VARIATIF
         function renderProfileDetailModalContent(key) {
             const member = globalMembersData[key];
@@ -7,6 +20,7 @@
 
             const content = document.getElementById('profileDetailContent');
             if (!content) return;
+            content.dataset.memberKey = key;
 
             let nameClass = "member-name";
             if (member.hiasanNama === 'vip_plus_gold' && hasActiveVipPlus(member)) {
@@ -44,39 +58,17 @@
 
             const calculatedRank = getRankFromBintang(member.bintang, member.rank);
 
-            let durationItemsHTML = '';
-            const now = Date.now();
-            let hasDurationItem = false;
-
-            if (member.itemExpiries) {
-                Object.keys(member.itemExpiries).forEach(itemId => {
-                    const exp = Number(member.itemExpiries[itemId]);
-                    if (exp > now) {
-                        hasDurationItem = true;
-                        const diffMs = exp - now;
-                        const daysLeft = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-                        const hoursLeft = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                        const timeStr = daysLeft > 0 ? `${daysLeft} Hari ${hoursLeft} Jam` : `${hoursLeft} Jam`;
-                        
-                        let itemName = itemId;
-                        if (hiasanNamaMap[itemId]) itemName = hiasanNamaMap[itemId];
-                        else if (hiasanProfilMap[itemId]) itemName = hiasanProfilMap[itemId];
-                        else if (hiasanDetailProfilMap[itemId]) itemName = hiasanDetailProfilMap[itemId];
-
-                        const emoji = getItemDurationEmoji(itemId);
-                        const shinyClass = getItemDurationShinyClass(itemId);
-
-                        durationItemsHTML += `<div style="margin-bottom: 6px; font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center;">
-                            <span class="${shinyClass}">${emoji} ${escapeHTML(itemName)}</span>
-                            <span class="${shinyClass}">${timeStr}</span>
-                        </div>`;
-                    }
-                });
-            }
-
-            if (!hasDurationItem) {
-                durationItemsHTML = `<div style="color: #64748b; font-style: italic; font-size: 0.85rem;">Tidak ada hiasan/status berdurasi</div>`;
-            }
+            const durationEntries = getCompactProfileDurationEntries(member);
+            let durationItemsHTML = durationEntries.map(({ itemId, itemName, exp }) => {
+                const timeStr = formatProfileDurationRemaining(exp);
+                const emoji = getItemDurationEmoji(itemId);
+                const shinyClass = getItemDurationShinyClass(itemId);
+                return `<div style="margin-bottom:6px;font-size:.88rem;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <span class="${shinyClass}">${emoji} ${escapeHTML(itemName)}</span>
+                    <span class="${shinyClass}" style="white-space:nowrap;">${timeStr}</span>
+                </div>`;
+            }).join('');
+            if (!durationItemsHTML) durationItemsHTML = `<div style="color:#64748b;font-style:italic;font-size:.85rem;">Tidak ada hiasan/status berdurasi</div>`;
 
             let isGelarVipPlus = (member.gelar && member.gelar.toLowerCase().includes('vip plus'));
             let isGelarVip = (member.gelar && member.gelar.toLowerCase().includes('vip'));
@@ -84,10 +76,8 @@
             const gelarClass = isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"));
             const gelarLabel = isAdminRuangMabar ? "Admin" : member.gelar;
             const gelarHTML = (member.gelar && member.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(gelarLabel)}</span>` : '<span style="color:#94a3b8;">-</span>';
-            const isOnline = member.onlineStatus === true;
-            const statusHTML = isOnline
-                ? '<div style="margin-top: 8px; font-size: 0.88rem; font-weight: 700; color: #16a34a;">🟢 Online</div>'
-                : '<div style="margin-top: 8px; font-size: 0.88rem; font-weight: 700; color: #64748b;">⚫ Offline</div>';
+            const presenceDisplay = getMemberPresenceDisplay(member);
+            const statusHTML = '<div style="margin-top: 8px; font-size: 0.88rem; font-weight: 700; color: ' + presenceDisplay.color + ';">' + presenceDisplay.icon + ' ' + escapeHTML(presenceDisplay.label) + '</div>';
 
             const activeDetailId = member.hiasanDetailProfil || 'default';
             let hiasanDetailText = 'Default (Putih)';
@@ -100,9 +90,12 @@
             const detailCardStart = detailClass ? `<div class="${detailClass}">` : '';
             const detailCardEnd = detailClass ? '</div>' : '';
 
+            const fotoProfilHTML = renderFotoProfilIcon(member.fotoProfil);
+
             content.innerHTML = `
                 ${detailCardStart}
                 <div style="text-align: center; margin-bottom: 16px;">
+                    ${fotoProfilHTML}
                     <h3 style="font-size: 1.2rem; margin-bottom: 4px;">
                         ${renderPlayerNameWithBox(member, nameClass, member.nama || 'Anggota', 'font-size:1.25rem;')}
                     </h3>
@@ -191,7 +184,7 @@
             addCategory('nama', 'unlockedHiasan', hiasanNamaMap);
             addCategory('profil', 'unlockedHiasanProfil', hiasanProfilMap);
             addCategory('detail', 'unlockedHiasanDetailProfil', hiasanDetailProfilMap);
-            addCategory('kotak', 'unlockedKotakNama', { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar' });
+            addCategory('kotak', 'unlockedKotakNama', { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar', christmas_snow_box: 'Kotak Nama Frost Noel' });
             addCategory('gelar', 'unlockedTitles', {});
             const ticketCount = Math.max(0, Number(member.playTickets || 0));
             if (ticketCount > 0) result.push({ key: 'item:play_ticket', name: 'Play Tiket', count: ticketCount });
@@ -245,6 +238,11 @@
             if (Object.keys(expiredVipUpdates).length) database.ref().update(expiredVipUpdates);
 
             document.getElementById('editSelfNama').value = member.nama || '';
+            const fotoProfilSelect = document.getElementById('editSelfFotoProfilSelect');
+            if (fotoProfilSelect) {
+                const fotoProfilOptions = ['default', 'aurora_cat', 'frost_owl', 'ember_fox'];
+                fotoProfilSelect.value = fotoProfilOptions.includes(member.fotoProfil) ? member.fotoProfil : 'default';
+            }
             const hiasanDetailProfilSelect = document.getElementById('editSelfHiasanDetailProfilSelect');
             if (hiasanDetailProfilSelect) {
                 hiasanDetailProfilSelect.innerHTML = '<option value="default">Default (Putih)</option>';
@@ -320,7 +318,7 @@
 
             const kotakNamaSelect = document.getElementById('editSelfKotakNamaSelect');
             if (kotakNamaSelect) {
-                const boxNames = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar' };
+                const boxNames = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar', christmas_snow_box: 'Kotak Nama Frost Noel' };
                 const ownedBoxes = [...new Set(getItemArray(member.unlockedKotakNama).filter(id => Object.prototype.hasOwnProperty.call(boxNames, id) && isItemAvailable(member, id)))];
                 const currentBox = ownedBoxes.includes(member.kotakNama) ? member.kotakNama : 'default';
                 kotakNamaSelect.innerHTML = '<option value="default">Default (Tanpa Kotak)</option>' + ownedBoxes.map(id => `<option value="${id}">${boxNames[id]}</option>`).join('');
@@ -382,7 +380,7 @@
                 }
 
                 // Kotak Nama
-                const kotakNamaMap = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar' };
+                const kotakNamaMap = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar', christmas_snow_box: 'Kotak Nama Frost Noel' };
                 const kotakNamaCounts = getItemCounts(getItemArray(member.unlockedKotakNama).filter(id => isItemAvailable(member, id)));
                 const kotakNamaKeys = Object.keys(kotakNamaCounts);
                 if (kotakNamaKeys.length > 0) {
@@ -496,6 +494,7 @@
                 clearExpiredVipPlusState(expiredVipUpdates, memberKey, m);
                 if (Object.keys(expiredVipUpdates).length) database.ref().update(expiredVipUpdates);
                 activeLoggedInMemberKey = memberKey;
+                activeMemberActivityStatus = getActivityStatusForTab(getCurrentActiveTab());
                 if (typeof renderChats === 'function') renderChats();
                 localStorage.setItem('ruangMabarLoggedInMemberKey', memberKey);
                 setMemberOnlineStatus(memberKey, true);
@@ -544,6 +543,10 @@
             if (newKotakNama !== 'default' && (!ownedKotakNama.includes(newKotakNama) || !isItemAvailable(globalMembersData[activeLoggedInMemberKey], newKotakNama))) { showResultPopup('Kamu belum memiliki Kotak Nama tersebut.'); return; }
             const newHiasanProfil = document.getElementById('editSelfHiasanProfilSelect').value.trim();
             const newHiasanDetailProfil = document.getElementById('editSelfHiasanDetailProfilSelect').value.trim();
+            const fotoProfilSelect = document.getElementById('editSelfFotoProfilSelect');
+            const newFotoProfil = fotoProfilSelect ? fotoProfilSelect.value : 'default';
+            const allowedFotoProfil = ['default', 'aurora_cat', 'frost_owl', 'ember_fox'];
+            if (!allowedFotoProfil.includes(newFotoProfil)) { showResultPopup('Pilihan Foto Profil tidak valid.'); return; }
             const newPin = document.getElementById('editSelfPin').value.trim();
             const badgeSelect = document.getElementById('editSelfBadgeSelect');
             const selectedBadge = badgeSelect ? badgeSelect.value : '';
@@ -586,6 +589,7 @@
             updates[`members/${activeLoggedInMemberKey}/kotakNama`] = newKotakNama;
             updates[`members/${activeLoggedInMemberKey}/hiasanProfil`] = newHiasanProfil;
             updates[`members/${activeLoggedInMemberKey}/hiasanDetailProfil`] = newHiasanDetailProfil;
+            updates[`members/${activeLoggedInMemberKey}/fotoProfil`] = newFotoProfil;
 
             if (newPin) {
                 updates[`members/${activeLoggedInMemberKey}/pin`] = newPin;

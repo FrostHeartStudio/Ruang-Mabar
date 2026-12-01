@@ -42,6 +42,14 @@
             }
 
             filterAndRenderMembers();
+            const profileDetailModal = document.getElementById('profileDetailModal');
+            if (profileDetailModal && profileDetailModal.style.display === 'flex') {
+                const detailContent = document.getElementById('profileDetailContent');
+                const openDetailKey = detailContent && detailContent.dataset.memberKey;
+                if (openDetailKey && globalMembersData[openDetailKey] && typeof renderProfileDetailModalContent === 'function') {
+                    renderProfileDetailModalContent(openDetailKey);
+                }
+            }
 
             if (!cachedLeaderboardSnapshot || cachedLeaderboardSnapshot.weekKey !== getLeaderboardWeekKey()) ensureLeaderboardSnapshot();
             if (!leaderboardIntervalStarted) {

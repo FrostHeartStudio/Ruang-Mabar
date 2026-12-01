@@ -1114,10 +1114,10 @@ body {
   box-shadow:inset 0 0 9px rgba(25,12,20,.28),0 0 5px rgba(251,146,60,.25);
 }
 .member-card.decor-halloween-haunted::after,.card-box.decor-halloween-haunted::after { content:none!important; }
-.member-card.decor-halloween-haunted .member-name:not(.name-halloween-pumpkin),
+.member-card.decor-halloween-haunted .member-name:not([class*="name-"]),
 .member-card.decor-halloween-haunted .member-bio,
 .member-card.decor-halloween-haunted .stat-item,
-.card-box.decor-halloween-haunted .member-name:not(.name-halloween-pumpkin),
+.card-box.decor-halloween-haunted .member-name:not([class*="name-"]),
 .card-box.decor-halloween-haunted .member-bio,
 .card-box.decor-halloween-haunted .stat-item { color:#fff7ed!important; -webkit-text-fill-color:#fff7ed!important; }
 .member-card.decor-halloween-haunted .member-bio,
@@ -1353,9 +1353,15 @@ body {
   position:relative; isolation:isolate; overflow:hidden;
   background-image:var(--prm-admin-profile-artwork)!important;
   background-size:cover!important; background-position:center!important; background-repeat:no-repeat!important;
-  border:1px solid rgba(225,190,125,.72)!important;
-  box-shadow:none!important;
+  border:2px solid rgba(224,190,125,.96)!important;
+  box-shadow:inset 0 0 12px rgba(180,130,48,.20),0 0 8px rgba(212,165,85,.78),0 0 18px rgba(180,130,48,.58),0 0 30px rgba(150,100,30,.30)!important;
+  animation:prmAdminProfileNeon 3.2s ease-in-out infinite;
 }
+@keyframes prmAdminProfileNeon {
+  0%,100% { box-shadow:inset 0 0 10px rgba(180,130,48,.16),0 0 7px rgba(212,165,85,.62),0 0 16px rgba(180,130,48,.42),0 0 26px rgba(150,100,30,.22); }
+  50% { box-shadow:inset 0 0 14px rgba(224,190,125,.26),0 0 11px rgba(232,190,112,.90),0 0 23px rgba(180,130,48,.68),0 0 36px rgba(150,100,30,.38); }
+}
+@media (prefers-reduced-motion: reduce) { .member-card.decor-admin-ruang-mabar { animation:none!important; } }
 .member-card.decor-admin-ruang-mabar::before { content:none!important; display:none!important; }
 .member-card.decor-admin-ruang-mabar>* { position:relative; z-index:1; }
 .member-card.decor-admin-ruang-mabar .member-bio {
@@ -1415,5 +1421,35 @@ body {
 .profile-detail-admin-ruang-mabar .stats-grid + div,
 .profile-detail-admin-ruang-mabar > div[style*="background: #f8fafc"] > div,
 .profile-detail-admin-ruang-mabar > div[style*="background:#f8fafc"] > div {
+  color:#fff!important; -webkit-text-fill-color:#fff!important;
+}
+
+
+/* Chat cards: restore Base64 profile artwork and enforce readable monochrome message text. */
+.card-box.decor-admin-ruang-mabar {
+  position:relative!important; isolation:isolate!important; overflow:hidden!important;
+  background-image:var(--prm-admin-profile-artwork)!important;
+  background-size:cover!important; background-position:center!important; background-repeat:no-repeat!important;
+  border:1px solid rgba(225,190,125,.72)!important; box-shadow:none!important;
+}
+.card-box.decor-admin-ruang-mabar::before { content:none!important; display:none!important; }
+.card-box.decor-admin-ruang-mabar>*:not(.chat-message-timestamp) { position:relative!important; z-index:1!important; }
+.card-box.decor-admin-ruang-mabar .chat-message-text { color:#fff!important; -webkit-text-fill-color:#fff!important; }
+
+/* Pesan menggunakan hitam atau putih saja; artwork gelap memakai putih. */
+#chat-list .chat-message-text { color:#000!important; -webkit-text-fill-color:#000!important; }
+#chat-list .decor-hitam-ornamen .chat-message-text,
+#chat-list .decor-hijau-ornamen .chat-message-text,
+#chat-list .decor-aurora-cerah .chat-message-text,
+#chat-list .decor-api-naga .chat-message-text,
+#chat-list .decor-petir-neon .chat-message-text,
+#chat-list .decor-emerald-venom .chat-message-text,
+#chat-list .decor-debu-kosmik .chat-message-text,
+#chat-list .decor-phoenix-ember .chat-message-text,
+#chat-list .decor-neon-matrix .chat-message-text,
+#chat-list .decor-desert-mirage .chat-message-text,
+#chat-list .decor-deep-space .chat-message-text,
+#chat-list .decor-halloween-haunted .chat-message-text,
+#chat-list .decor-admin-ruang-mabar .chat-message-text {
   color:#fff!important; -webkit-text-fill-color:#fff!important;
 }
