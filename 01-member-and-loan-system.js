@@ -143,6 +143,11 @@
             const defaultActivity = c.status === 'Tidak mampu membayar' ? `<div class="loan-meta loan-default-note">Pinjaman melewati jatuh tempo dan dinyatakan belum lunas.</div>` : '';
             return `<div class="loan-offer-card">${refundButton}<strong>${title}</strong><div class="loan-meta">Status pinjaman: <b>${escapeLoanText(status)}</b></div><div class="loan-meta">Bunga: ${Number(c.interest||0)}%</div>${type === 'player' ? `<div class="loan-meta">Tenggang waktu: ${Number(c.days||5)} hari</div>` : ''}${dueLabel}<div class="loan-meta">Total yang harus dibayar: 💎 ${total.toLocaleString('id-ID')}</div><div class="loan-meta">Sudah dibayar: 💎 ${paid.toLocaleString('id-ID')}</div><div class="loan-meta">Sisa utang: 💎 ${remain.toLocaleString('id-ID')}</div><div class="loan-meta">Pemberi: ${escapeLoanText(lenderName)}</div><div class="loan-meta">Peminjam: ${escapeLoanText(c.borrowerName||'-')}</div>${activity}${defaultActivity}${payButton}</div>`;
         }
+        function openBankLoanFaq() {
+            const dialog = document.getElementById('bankLoanFaqDialog');
+            if (dialog && !dialog.open) dialog.showModal();
+        }
+
         function openPlayerLoanFaq() {
             const dialog = document.getElementById('playerLoanFaqDialog');
             if (dialog && !dialog.open) dialog.showModal();

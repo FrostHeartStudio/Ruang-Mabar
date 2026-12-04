@@ -72,7 +72,7 @@
             const gelar = isAdminRuangMabar ? 'Admin' : gelarRaw;
             const isGelarVipPlus = gelar && gelar.toLowerCase().includes('vip plus');
             const isGelarVip = gelar && gelar.toLowerCase().includes('vip');
-            const gelarClass = (isAdminRuangMabar || isGelarVipPlus) ? 'member-gelar vip-plus' : (isGelarVip ? 'member-gelar vip' : 'member-gelar');
+            const gelarClass = gelar.toLowerCase() === 'tukang gacha' || isAdminRuangMabar || isGelarVipPlus ? 'member-gelar vip-plus' : (gelar.toLowerCase() === 'best friend' ? 'member-gelar best-friend' : (isGelarVip ? 'member-gelar vip' : 'member-gelar'));
             const gelarHTML = (gelar && gelar !== '-') ? `<span class="${gelarClass}" style="font-size:0.7rem; padding:1px 8px;">${escapeHTML(gelar)}</span>` : '';
             const senderName = chat.sender || chat.nama || chat.username || 'Member';
 
@@ -126,6 +126,10 @@
                     card.remove();
                 }
             });
+            const chatTabOpen = document.getElementById('tab-chat')?.classList.contains('active');
+            const officialOpen = document.getElementById('chat-tab-official')?.classList.contains('active');
+            if (chatTabOpen && officialOpen) markOfficialChatSeen();
+            else updateChatUnreadIndicators();
         }
 
         function playUiSound(type = 'click') {
@@ -183,8 +187,17 @@
                 const chatKey = dialog.dataset.chatKey;
                 dialog.dataset.chatKey = '';
                 if (result !== 'delete' || !chatKey) return;
+                if (!activeLoggedInMemberKey) return;
+                if (dialog.dataset.chatType === 'private') {
+                    const message = globalPrivateChatMessages && globalPrivateChatMessages[chatKey];
+                    if (!message || message.senderKey !== activeLoggedInMemberKey || !activePrivateChatFriendKey) return;
+                    const conversationKey = getPrivateChatConversationKey(activePrivateChatFriendKey);
+                    database.ref('friends/chats/' + conversationKey + '/messages/' + chatKey).remove()
+                        .catch(error => alert('Pesan gagal dihapus: ' + (error.message || 'Terjadi kesalahan.')));
+                    return;
+                }
                 const currentChat = globalChatsData && globalChatsData[chatKey];
-                if (!activeLoggedInMemberKey || !currentChat || currentChat.senderKey !== activeLoggedInMemberKey) return;
+                if (!currentChat || currentChat.senderKey !== activeLoggedInMemberKey) return;
                 chatsRef.child(chatKey).remove()
                     .catch(error => alert('Pesan gagal dihapus: ' + (error.message || 'Terjadi kesalahan.')));
             });
@@ -199,6 +212,8 @@
                 return;
             }
             const dialog = getChatDeleteDialog();
+            dialog.querySelector('p').textContent = 'Pesan ini akan dihapus secara permanen untuk semua member.';
+            dialog.dataset.chatType = 'official';
             dialog.dataset.chatKey = chatKey;
             if (typeof dialog.showModal === 'function') {
                 dialog.showModal();
@@ -211,6 +226,25 @@
             }
         }
 
+
+        function deleteOwnPrivateChatMessage(chatKey) {
+            const message = globalPrivateChatMessages && globalPrivateChatMessages[chatKey];
+            if (!activeLoggedInMemberKey || !activePrivateChatFriendKey || !message || message.senderKey !== activeLoggedInMemberKey) return;
+            const dialog = getChatDeleteDialog();
+            dialog.querySelector('p').textContent = 'Pesan ini akan dihapus secara permanen dari percakapan kalian berdua.';
+            dialog.dataset.chatType = 'private';
+            dialog.dataset.chatKey = chatKey;
+            if (typeof dialog.showModal === 'function') {
+                dialog.showModal();
+            } else if (window.confirm('Hapus pesan ini secara permanen untuk kalian berdua?')) {
+                const conversationKey = getPrivateChatConversationKey(activePrivateChatFriendKey);
+                dialog.dataset.chatKey = '';
+                database.ref('friends/chats/' + conversationKey + '/messages/' + chatKey).remove()
+                    .catch(error => alert('Pesan gagal dihapus: ' + (error.message || 'Terjadi kesalahan.')));
+            } else {
+                dialog.dataset.chatKey = '';
+            }
+        }
 
         const chatMessageInput = document.getElementById('inputChatMessage');
         if (chatMessageInput) {
@@ -248,4 +282,368 @@
                 textInput.value = '';
                 recordQuestChat();
             });
+        }
+
+        // CHAT PRIBADI BERBASIS DAFTAR TEMAN
+        let privateChatMessagesRef = null;
+        let privateChatOverviewRefs = new Map();
+        let privateChatOverviewMemberKey = null;
+        let globalPrivateChatsData = {};
+        let activePrivateChatFriendKey = null;
+        let globalPrivateChatMessages = {};
+        const OFFICIAL_CHAT_SEEN_PREFIX = 'prmOfficialChatSeen:';
+
+        function ensureNotificationBadge(element, className = 'prm-notification-dot') {
+            if (!element) return null;
+            let badge = element.querySelector(':scope > .' + className);
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = className;
+                badge.setAttribute('aria-hidden', 'true');
+                element.appendChild(badge);
+            }
+            return badge;
+        }
+
+        function getPrivateConversationMessages(friendKey) {
+            const conversationKey = [String(activeLoggedInMemberKey || ''), String(friendKey || '')].sort().join('__');
+            const conversation = globalPrivateChatsData[conversationKey] || {};
+            return conversation.messages && typeof conversation.messages === 'object' ? conversation.messages : {};
+        }
+
+        function getPrivateUnreadCount() {
+            if (!activeLoggedInMemberKey) return 0;
+            let count = 0;
+            Object.entries(globalFriendsData || {}).forEach(([friendKey, friend]) => {
+                if (!friend || friendKey === activeLoggedInMemberKey) return;
+                count += Object.values(getPrivateConversationMessages(friendKey)).filter(message => message && message.senderKey !== activeLoggedInMemberKey && !message.readAt).length;
+            });
+            return count;
+        }
+
+        function getOfficialUnreadCount() {
+            if (!activeLoggedInMemberKey) return 0;
+            const latest = Object.values(globalChatsData || {}).reduce((max, message) => Math.max(max, Number(message?.timestamp || 0)), 0);
+            const storageKey = OFFICIAL_CHAT_SEEN_PREFIX + activeLoggedInMemberKey;
+            let seenAt = Number(localStorage.getItem(storageKey) || 0);
+            if (!seenAt) {
+                seenAt = latest || Date.now();
+                localStorage.setItem(storageKey, String(seenAt));
+            }
+            return Object.values(globalChatsData || {}).filter(message => message && message.senderKey !== activeLoggedInMemberKey && Number(message.timestamp || 0) > seenAt).length;
+        }
+
+        function markOfficialChatSeen() {
+            if (!activeLoggedInMemberKey) return;
+            const latest = Object.values(globalChatsData || {}).reduce((max, message) => Math.max(max, Number(message?.timestamp || 0)), 0);
+            localStorage.setItem(OFFICIAL_CHAT_SEEN_PREFIX + activeLoggedInMemberKey, String(latest || Date.now()));
+            updateChatUnreadIndicators();
+        }
+
+        function updateChatUnreadIndicators() {
+            const privateCount = getPrivateUnreadCount();
+            const officialCount = getOfficialUnreadCount();
+            const privateTab = document.getElementById('chat-tab-private');
+            const officialTab = document.getElementById('chat-tab-official');
+            const chatNav = document.getElementById('nav-chat');
+            const privateBadge = ensureNotificationBadge(privateTab, 'prm-notification-count');
+            if (privateBadge) {
+                privateBadge.textContent = privateCount > 99 ? '+99' : String(privateCount);
+                privateBadge.hidden = privateCount < 1;
+                privateBadge.setAttribute('aria-hidden', 'true');
+            }
+            if (privateTab) privateTab.setAttribute('aria-label', privateCount ? `Chat Pribadi, ${privateCount} pesan belum dibaca` : 'Chat Pribadi');
+            const officialBadge = ensureNotificationBadge(officialTab);
+            if (officialBadge) officialBadge.hidden = officialCount < 1;
+            if (officialTab) officialTab.setAttribute('aria-label', officialCount ? 'Chat Resmi, ada pesan baru' : 'Chat Resmi');
+            const navBadge = ensureNotificationBadge(chatNav);
+            if (navBadge) navBadge.hidden = privateCount + officialCount < 1;
+            if (chatNav) chatNav.setAttribute('aria-label', privateCount + officialCount ? 'Chat, ada pesan baru' : 'Chat');
+        }
+
+        function startPrivateChatOverviewListener(memberKey) {
+            if (!memberKey) return;
+            if (privateChatOverviewMemberKey !== memberKey) {
+                stopPrivateChatOverviewListener();
+                privateChatOverviewMemberKey = memberKey;
+            }
+            syncPrivateChatOverviewListeners(memberKey);
+        }
+
+        function syncPrivateChatOverviewListeners(memberKey = activeLoggedInMemberKey) {
+            if (!memberKey || memberKey !== privateChatOverviewMemberKey) return;
+            const friendKeys = Object.keys(globalFriendsData || {}).filter(key => globalFriendsData[key] && key !== memberKey);
+            const activeConversationKeys = new Set(friendKeys.map(friendKey => [String(memberKey), String(friendKey)].sort().join('__')));
+            privateChatOverviewRefs.forEach((ref, conversationKey) => {
+                if (!activeConversationKeys.has(conversationKey)) {
+                    ref.off('value');
+                    privateChatOverviewRefs.delete(conversationKey);
+                    delete globalPrivateChatsData[conversationKey];
+                }
+            });
+            friendKeys.forEach(friendKey => {
+                const conversationKey = [String(memberKey), String(friendKey)].sort().join('__');
+                if (privateChatOverviewRefs.has(conversationKey)) return;
+                const ref = database.ref('friends/chats/' + conversationKey + '/messages');
+                privateChatOverviewRefs.set(conversationKey, ref);
+                ref.on('value', snapshot => {
+                    globalPrivateChatsData[conversationKey] = { messages: snapshot.val() || {} };
+                    renderPrivateChatFriends();
+                    updateChatUnreadIndicators();
+                }, error => console.warn('Gagal memuat ringkasan chat pribadi:', error));
+            });
+            updateChatUnreadIndicators();
+        }
+
+        function stopPrivateChatOverviewListener() {
+            privateChatOverviewRefs.forEach(ref => ref.off('value'));
+            privateChatOverviewRefs.clear();
+            privateChatOverviewMemberKey = null;
+            globalPrivateChatsData = {};
+            updateChatUnreadIndicators();
+        }
+
+        function switchChatMainTab(tab) {
+            if (!['official', 'private'].includes(tab)) return;
+            ['official', 'private'].forEach(name => {
+                const button = document.getElementById('chat-tab-' + name);
+                const panel = document.getElementById('chat-panel-' + name);
+                if (button) {
+                    button.classList.toggle('active', name === tab);
+                    button.setAttribute('aria-selected', String(name === tab));
+                }
+                if (panel) {
+                    panel.hidden = name !== tab;
+                    panel.classList.toggle('active', name === tab);
+                }
+            });
+            if (tab === 'private') renderPrivateChatFriends();
+            else markOfficialChatSeen();
+            updateChatUnreadIndicators();
+        }
+
+        function getPrivateChatConversationKey(friendKey) {
+            if (!activeLoggedInMemberKey || !friendKey) return '';
+            return [String(activeLoggedInMemberKey), String(friendKey)].sort().join('__');
+        }
+
+        function getPrivateChatProfileDecorationClass(member) {
+            const map = {
+                vip_plus_gold:'decor-vip-plus-gold', kuning_border_ijo:'decor-yellow', biru_bercahaya:'decor-biru-bercahaya',
+                hitam_ornamen:'decor-hitam-ornamen', hijau_ornamen:'decor-hijau-ornamen', crystal_ungu:'decor-crystal-ungu',
+                aurora_cerah:'decor-aurora-cerah', sakura_bersemi:'decor-sakura-bersemi', api_naga:'decor-api-naga',
+                petir_neon:'decor-petir-neon', emerald_venom:'decor-emerald-venom', debu_kosmik:'decor-debu-kosmik',
+                phoenix_ember:'decor-phoenix-ember', neon_matrix:'decor-neon-matrix', frost_relic:'decor-frost-relic',
+                desert_mirage:'decor-desert-mirage', deep_space:'decor-deep-space', halloween_haunted_profile:'decor-halloween-haunted',
+                admin_ruang_mabar_profile:'decor-admin-ruang-mabar', christmas_village_frame:'decor-christmas-village'
+            };
+            const id = String(member?.hiasanProfil || '');
+            return id && map[id] ? map[id] : '';
+        }
+
+        function renderPrivateChatFriends() {
+            const list = document.getElementById('private-chat-friends-list');
+            const empty = document.getElementById('private-chat-friends-empty');
+            if (!list || !empty) return;
+            list.replaceChildren();
+            if (!activeLoggedInMemberKey) {
+                empty.hidden = false;
+                empty.textContent = 'Login terlebih dahulu untuk menggunakan Chat Pribadi.';
+                return;
+            }
+            const friendKeys = Object.keys(globalFriendsData || {}).filter(key => globalFriendsData[key] && key !== activeLoggedInMemberKey);
+            empty.hidden = friendKeys.length > 0;
+            empty.textContent = 'Belum ada teman. Tambahkan teman terlebih dahulu melalui Profil.';
+            const getLastMessage = friendKey => Object.entries(getPrivateConversationMessages(friendKey)).sort((a, b) => Number(b[1]?.timestamp || 0) - Number(a[1]?.timestamp || 0))[0]?.[1] || null;
+            friendKeys.sort((a, b) => Number(getLastMessage(b)?.timestamp || 0) - Number(getLastMessage(a)?.timestamp || 0) || (globalMembersData[a]?.nama || a).localeCompare(globalMembersData[b]?.nama || b, 'id'));
+            friendKeys.forEach(friendKey => {
+                const member = globalMembersData[friendKey] || {};
+                const friendMessages = getPrivateConversationMessages(friendKey);
+                const unreadCount = Object.values(friendMessages).filter(message => message && message.senderKey !== activeLoggedInMemberKey && !message.readAt).length;
+                const lastMessage = getLastMessage(friendKey);
+                const name = member.nama || member.username || 'Member';
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'private-chat-friend-card profile-chat-decoration card-box ' + getPrivateChatProfileDecorationClass(member);
+                card.dataset.decorationId = member.hiasanProfil || '';
+                card.setAttribute('aria-label', 'Buka chat pribadi dengan ' + name);
+                const avatar = document.createElement('span');
+                avatar.className = 'private-chat-friend-avatar';
+                if (member.fotoProfil && member.fotoProfil !== 'default' && typeof renderFotoProfilIcon === 'function') {
+                    avatar.innerHTML = renderFotoProfilIcon(member.fotoProfil);
+                } else {
+                    avatar.textContent = String(name).trim().charAt(0).toUpperCase() || '?';
+                }
+                const copy = document.createElement('span');
+                copy.className = 'private-chat-friend-copy';
+                const title = document.createElement('strong');
+                title.textContent = name;
+                const subtitle = document.createElement('small');
+                subtitle.textContent = lastMessage ? String(lastMessage.text || 'Pesan').slice(0, 54) : 'Teman · Chat pribadi';
+                copy.append(title, subtitle);
+                const actions = document.createElement('span');
+                actions.className = 'private-chat-friend-actions';
+                if (unreadCount > 0) {
+                    const unread = document.createElement('span');
+                    unread.className = 'private-chat-friend-unread';
+                    unread.textContent = unreadCount > 99 ? '+99' : String(unreadCount);
+                    unread.setAttribute('aria-label', unreadCount + ' pesan belum dibaca');
+                    actions.appendChild(unread);
+                }
+                const arrow = document.createElement('span');
+                arrow.className = 'private-chat-friend-arrow';
+                arrow.textContent = '›';
+                actions.appendChild(arrow);
+                card.append(avatar, copy, actions);
+                card.addEventListener('click', () => openPrivateChat(friendKey));
+                if (member.hiasanProfil && typeof applyNewProfileDecorationEffects === 'function') applyNewProfileDecorationEffects(card, member.hiasanProfil);
+                list.appendChild(card);
+            });
+            updateChatUnreadIndicators();
+        }
+
+        function openPrivateChat(friendKey) {
+            if (!activeLoggedInMemberKey) {
+                showResultPopup('Login dulu untuk menggunakan Chat Pribadi.');
+                return;
+            }
+            if (!globalFriendsData || !globalFriendsData[friendKey]) {
+                showResultPopup('Chat pribadi hanya tersedia untuk teman yang sudah diterima.');
+                renderPrivateChatFriends();
+                return;
+            }
+            if (privateChatMessagesRef) privateChatMessagesRef.off('value');
+            activePrivateChatFriendKey = friendKey;
+            globalPrivateChatMessages = {};
+            const friend = globalMembersData[friendKey] || {};
+            const name = friend.nama || friend.username || 'Member';
+            const title = document.getElementById('private-chat-friend-name');
+            if (title) title.textContent = name;
+            const friendsView = document.getElementById('private-chat-friends-view');
+            const room = document.getElementById('private-chat-room');
+            const loading = document.getElementById('private-chat-loading');
+            const empty = document.getElementById('private-chat-empty');
+            const messages = document.getElementById('private-chat-messages');
+            if (friendsView) friendsView.hidden = true;
+            if (room) room.hidden = false;
+            if (loading) loading.hidden = false;
+            if (empty) empty.hidden = true;
+            if (messages) messages.replaceChildren();
+            const conversationKey = getPrivateChatConversationKey(friendKey);
+            privateChatMessagesRef = database.ref('friends/chats/' + conversationKey + '/messages');
+            privateChatMessagesRef.on('value', snapshot => {
+                globalPrivateChatMessages = snapshot.val() || {};
+                const readUpdates = {};
+                Object.entries(globalPrivateChatMessages).forEach(([messageKey, message]) => {
+                    if (message && message.senderKey !== activeLoggedInMemberKey && !message.readAt) readUpdates[messageKey + '/readAt'] = Date.now();
+                });
+                if (Object.keys(readUpdates).length) privateChatMessagesRef.update(readUpdates).catch(error => console.warn('Gagal memperbarui status dibaca:', error));
+                renderPrivateChatMessages();
+                updateChatUnreadIndicators();
+                if (loading) loading.hidden = true;
+            }, error => {
+                console.error('Gagal memuat chat pribadi:', error);
+                if (loading) {
+                    loading.hidden = false;
+                    loading.textContent = 'Pesan gagal dimuat. Periksa koneksi dan Rules Firebase.';
+                }
+            });
+        }
+
+        function renderPrivateChatMessages() {
+            const list = document.getElementById('private-chat-messages');
+            const empty = document.getElementById('private-chat-empty');
+            if (!list || !empty) return;
+            const messages = Object.entries(globalPrivateChatMessages || {}).sort((a, b) => (a[1]?.timestamp || 0) - (b[1]?.timestamp || 0));
+            empty.hidden = messages.length > 0;
+            list.replaceChildren();
+            const lastOwn = [...messages].reverse().find(([, message]) => message.senderKey === activeLoggedInMemberKey)?.[0] || null;
+            messages.forEach(([key, message]) => {
+                const own = message.senderKey === activeLoggedInMemberKey;
+                const bubble = document.createElement('article');
+                bubble.className = 'private-chat-message' + (own ? ' own' : '');
+                const body = document.createElement('p');
+                body.textContent = message.text || '';
+                const meta = document.createElement('div');
+                meta.className = 'private-chat-message-meta';
+                const time = document.createElement('small');
+                time.className = 'private-chat-message-time';
+                time.textContent = message.timestamp ? new Date(message.timestamp).toLocaleString('id-ID', { day:'2-digit', month:'long', hour:'2-digit', minute:'2-digit' }) : '';
+                meta.appendChild(time);
+                if (own && key === lastOwn) {
+                    const status = document.createElement('small');
+                    status.className = 'private-chat-delivery-status';
+                    status.textContent = message._sending ? 'Mengirim' : (message.readAt ? 'Dibaca' : 'Terkirim');
+                    meta.appendChild(status);
+                }
+                bubble.append(body, meta);
+                if (own) {
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'chat-message-delete private-chat-message-delete';
+                    remove.title = 'Hapus pesan';
+                    remove.setAttribute('aria-label', 'Hapus pesan ini untuk kedua pihak');
+                    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>';
+                    remove.addEventListener('click', event => { event.stopPropagation(); deleteOwnPrivateChatMessage(key); });
+                    bubble.appendChild(remove);
+                }
+                list.appendChild(bubble);
+            });
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function backToPrivateChatFriends() {
+            if (privateChatMessagesRef) privateChatMessagesRef.off('value');
+            privateChatMessagesRef = null;
+            activePrivateChatFriendKey = null;
+            globalPrivateChatMessages = {};
+            const friendsView = document.getElementById('private-chat-friends-view');
+            const room = document.getElementById('private-chat-room');
+            if (friendsView) friendsView.hidden = false;
+            if (room) room.hidden = true;
+            renderPrivateChatFriends();
+        }
+
+        function sendPrivateChatMessage() {
+            if (!activeLoggedInMemberKey || !activePrivateChatFriendKey) return;
+            if (!globalFriendsData || !globalFriendsData[activePrivateChatFriendKey]) {
+                showResultPopup('Kamu tidak lagi berteman dengan akun ini.');
+                backToPrivateChatFriends();
+                return;
+            }
+            const input = document.getElementById('inputPrivateChatMessage');
+            const text = String(input?.value || '').trim();
+            if (!text) return;
+            const member = globalMembersData[activeLoggedInMemberKey] || {};
+            const conversationKey = getPrivateChatConversationKey(activePrivateChatFriendKey);
+            const messagesRef = database.ref('friends/chats/' + conversationKey + '/messages');
+            const messageRef = messagesRef.push();
+            const message = { senderKey:activeLoggedInMemberKey, sender:member.nama || member.username || 'Member', text, timestamp:Date.now(), _sending:true };
+            globalPrivateChatMessages[messageRef.key] = message;
+            renderPrivateChatMessages();
+            messageRef.set({ senderKey:message.senderKey, sender:message.sender, text:message.text, timestamp:message.timestamp }).then(() => {
+                if (input) input.value = '';
+                if (globalPrivateChatMessages[messageRef.key]) {
+                    globalPrivateChatMessages[messageRef.key]._sending = false;
+                    renderPrivateChatMessages();
+                }
+                playUiSound('chat');
+            }).catch(error => {
+                delete globalPrivateChatMessages[messageRef.key];
+                renderPrivateChatMessages();
+                console.error('Gagal mengirim chat pribadi:', error);
+                showResultPopup('Pesan gagal dikirim. Periksa koneksi dan Rules Firebase.');
+            });
+        }
+
+        function stopPrivateChatSession() {
+            if (privateChatMessagesRef) privateChatMessagesRef.off('value');
+            privateChatMessagesRef = null;
+            activePrivateChatFriendKey = null;
+            globalPrivateChatMessages = {};
+            const room = document.getElementById('private-chat-room');
+            const friendsView = document.getElementById('private-chat-friends-view');
+            if (room) room.hidden = true;
+            if (friendsView) friendsView.hidden = false;
+            renderPrivateChatFriends();
         }

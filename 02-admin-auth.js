@@ -32,7 +32,7 @@ function prepareAdminDashboard() {
     document.getElementById('admin-redeem-separator').style.display = 'none';
     document.getElementById('admin-gamepass-access-sec').style.display = 'none';
     document.getElementById('admin-panel-sec').style.display = 'block';
-    populateAdminMemberList(); populateAdminShopList(); populateAdminEventList();
+    populateAdminMemberList(); populateAdminShopList(); populateAdminBuildingShopList(); populateAdminEventList();
     populateAdminChatList(); populateAdminArcadeList(); populateAdminCodeList(); refreshLoanOffers();
 }
 
@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (nav) nav.addEventListener('keydown', event => {
         if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
         event.preventDefault();
-        const next = Math.max(0, Math.min(5, activeAdminCategoryIndex + (event.key === 'ArrowRight' ? 1 : -1)));
+        const next = Math.max(0, Math.min(nav.querySelectorAll('.admin-category-tab').length - 1, activeAdminCategoryIndex + (event.key === 'ArrowRight' ? 1 : -1)));
         const changed = switchAdminCategory(next);
         document.getElementById(`admin-category-tab-${changed === false ? 2 : next + 1}`)?.focus();
     });

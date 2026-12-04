@@ -1,5 +1,336 @@
 // Ruang Mabar module: 06-profile-detail-and-inventory.js
 // Keep this file loaded in the order declared in index.html.
+        // SISTEM PERTEMANAN DAN KOTAK MASUK
+        let globalFriendRequestsData = {};
+        let globalFriendsData = {};
+        let friendRequestsListenerRef = null;
+        let friendsListenerRef = null;
+        let sentFriendRequestsListenerRef = null;
+        let globalSentFriendRequestsData = {};
+        let globalPrivateMessagesData = {};
+        let privateMessagesListenerRef = null;
+        let friendInboxListenerMemberKey = null;
+        let friendInboxReadErrorShown = false;
+
+        function showFriendInboxReadError(label, error) {
+            console.error(label, error);
+            if (friendInboxReadErrorShown) return;
+            friendInboxReadErrorShown = true;
+            showResultPopup('Data pertemanan tidak bisa dimuat. Periksa izin baca pada Rules Realtime Database.');
+        }
+
+        function stopFriendInboxListeners() {
+            if (typeof stopPrivateChatSession === 'function') stopPrivateChatSession();
+            if (typeof stopPrivateChatOverviewListener === 'function') stopPrivateChatOverviewListener();
+            if (friendRequestsListenerRef) friendRequestsListenerRef.off('value');
+            if (friendsListenerRef) friendsListenerRef.off('value');
+            if (sentFriendRequestsListenerRef) sentFriendRequestsListenerRef.off('value');
+            if (privateMessagesListenerRef) privateMessagesListenerRef.off('value');
+            friendRequestsListenerRef = null;
+            friendsListenerRef = null;
+            sentFriendRequestsListenerRef = null;
+            privateMessagesListenerRef = null;
+            friendInboxListenerMemberKey = null;
+            globalFriendRequestsData = {};
+            globalFriendsData = {};
+            globalSentFriendRequestsData = {};
+            globalPrivateMessagesData = {};
+            updateInboxBadges();
+            renderPersonalFriends();
+            if (typeof renderPrivateChatFriends === 'function') renderPrivateChatFriends();
+        }
+
+        function startFriendInboxListeners(memberKey) {
+            if (!memberKey) { stopFriendInboxListeners(); return; }
+            if (friendInboxListenerMemberKey === memberKey && friendRequestsListenerRef && friendsListenerRef && sentFriendRequestsListenerRef && privateMessagesListenerRef) return;
+            stopFriendInboxListeners();
+            friendInboxReadErrorShown = false;
+            friendInboxListenerMemberKey = memberKey;
+            if (typeof startPrivateChatOverviewListener === 'function') startPrivateChatOverviewListener(memberKey);
+            friendRequestsListenerRef = database.ref('friends/requests/' + memberKey);
+            friendsListenerRef = database.ref('friends/list/' + memberKey);
+            sentFriendRequestsListenerRef = database.ref('friends/sent/' + memberKey);
+            privateMessagesListenerRef = database.ref('friends/notifications/' + memberKey);
+            privateMessagesListenerRef.on('value', snapshot => {
+                globalPrivateMessagesData = snapshot.val() || {};
+                renderFriendRequests();
+                updateInboxBadges();
+            }, error => showFriendInboxReadError('Gagal membaca pesan pribadi:', error));
+            sentFriendRequestsListenerRef.on('value', snapshot => {
+                globalSentFriendRequestsData = snapshot.val() || {};
+                const detailKey = document.getElementById('profileDetailContent')?.dataset.memberKey;
+                if (detailKey && document.getElementById('profileDetailModal')?.style.display === 'flex') renderProfileDetailModalContent(detailKey);
+            }, error => showFriendInboxReadError('Gagal membaca status permintaan pertemanan:', error));
+            friendRequestsListenerRef.on('value', snapshot => {
+                globalFriendRequestsData = snapshot.val() || {};
+                renderFriendRequests();
+                updateInboxBadges();
+                const detailKey = document.getElementById('profileDetailContent')?.dataset.memberKey;
+                if (detailKey && document.getElementById('profileDetailModal')?.style.display === 'flex') renderProfileDetailModalContent(detailKey);
+            }, error => showFriendInboxReadError('Gagal membaca permintaan pertemanan:', error));
+            friendsListenerRef.on('value', snapshot => {
+                globalFriendsData = snapshot.val() || {};
+                if (typeof syncPrivateChatOverviewListeners === 'function') syncPrivateChatOverviewListeners(memberKey);
+                renderPersonalFriends();
+                if (typeof renderPrivateChatFriends === 'function') renderPrivateChatFriends();
+                if (typeof renderQuestUI === 'function') renderQuestUI();
+                updateInboxBadges();
+                const detailKey = document.getElementById('profileDetailContent')?.dataset.memberKey;
+                if (detailKey && document.getElementById('profileDetailModal')?.style.display === 'flex') renderProfileDetailModalContent(detailKey);
+            }, error => showFriendInboxReadError('Gagal membaca daftar teman:', error));
+        }
+
+        function updateInboxBadges() {
+            const member = activeLoggedInMemberKey && globalMembersData[activeLoggedInMemberKey];
+            const readAnnouncements = member?.inboxReadAnnouncements || {};
+            const hasUnreadAnnouncements = !!activeLoggedInMemberKey && Object.keys(globalEventsData || {}).some(key => !readAnnouncements[key]);
+            const hasUnreadRequests = !!activeLoggedInMemberKey && Object.values(globalFriendRequestsData || {}).some(request => request && request.status === 'pending' && !request.seenAt);
+            const hasUnreadPrivateMessages = !!activeLoggedInMemberKey && Object.values(globalPrivateMessagesData || {}).some(message => message && !message.seenAt);
+            const headerDot = document.getElementById('inbox-header-dot');
+            const announcementDot = document.getElementById('inbox-announcements-dot');
+            const messageDot = document.getElementById('inbox-messages-dot');
+            if (headerDot) headerDot.hidden = !(hasUnreadAnnouncements || hasUnreadRequests || hasUnreadPrivateMessages);
+            if (announcementDot) announcementDot.hidden = !hasUnreadAnnouncements;
+            if (messageDot) messageDot.hidden = !(hasUnreadRequests || hasUnreadPrivateMessages);
+        }
+
+        function openInformationInbox() {
+            switchTab('information');
+            if (document.getElementById('tab-information')?.classList.contains('active')) {
+                document.querySelector('.information-icon-tab')?.classList.add('active');
+            }
+            switchInboxTab('announcements');
+        }
+
+        function switchInboxTab(tab) {
+            if (!['announcements', 'messages'].includes(tab)) return;
+            ['announcements', 'messages'].forEach(name => {
+                const button = document.getElementById('inbox-tab-' + name);
+                const panel = document.getElementById('inbox-panel-' + name);
+                if (button) {
+                    button.classList.toggle('active', name === tab);
+                    button.setAttribute('aria-selected', String(name === tab));
+                }
+                if (panel) {
+                    panel.classList.toggle('active', name === tab);
+                    panel.hidden = name !== tab;
+                }
+            });
+            if (tab === 'announcements' && activeLoggedInMemberKey) {
+                const read = {};
+                Object.keys(globalEventsData || {}).forEach(key => read[key] = true);
+                if (Object.keys(read).length) membersRef.child(activeLoggedInMemberKey).child('inboxReadAnnouncements').update(read);
+            }
+            if (tab === 'messages' && activeLoggedInMemberKey) {
+                const seen = {};
+                Object.entries(globalFriendRequestsData || {}).forEach(([key, request]) => {
+                    if (request && request.status === 'pending' && !request.seenAt) seen[key + '/seenAt'] = Date.now();
+                });
+                if (Object.keys(seen).length) friendRequestsListenerRef?.update(seen);
+                const messageSeen = {};
+                Object.entries(globalPrivateMessagesData || {}).forEach(([key, message]) => {
+                    if (message && !message.seenAt) messageSeen[key + '/seenAt'] = Date.now();
+                });
+                if (Object.keys(messageSeen).length) privateMessagesListenerRef?.update(messageSeen);
+            }
+            updateInboxBadges();
+        }
+
+        function renderFriendRequests() {
+            const container = document.getElementById('friend-request-list');
+            if (!container) return;
+            if (!activeLoggedInMemberKey) {
+                container.innerHTML = '<div class="empty-notice">Login untuk melihat permintaan pertemanan.</div>';
+                return;
+            }
+            const requests = Object.entries(globalFriendRequestsData || {}).filter(([, request]) => request && request.status === 'pending').map(([key, value]) => ({ kind: 'request', key, value, createdAt: Number(value.createdAt || 0) }));
+            const messages = Object.entries(globalPrivateMessagesData || {}).filter(([, message]) => message).map(([key, value]) => ({ kind: 'message', key, value, createdAt: Number(value.createdAt || 0) }));
+            const inboxItems = [...requests, ...messages].sort((a, b) => b.createdAt - a.createdAt);
+            if (!inboxItems.length) {
+                container.innerHTML = '<div class="empty-notice">Belum ada pesan atau permintaan pertemanan baru.</div>';
+                return;
+            }
+            container.innerHTML = inboxItems.map(item => {
+                if (item.kind === 'message') {
+                    const message = item.value;
+                    const sender = globalMembersData[message.fromKey] || {};
+                    const name = sender.nama || sender.username || message.fromName || 'Player';
+                    return `<article class="friend-request-card private-message-card${message.seenAt ? '' : ' is-unread'}"><div><div class="friend-request-name">👤 ${escapeHTML(name)}</div><small class="private-message-text">${escapeHTML(message.message || 'Permintaan pertemananmu telah diterima.')}</small></div><small class="private-message-status">${message.seenAt ? 'Sudah dibaca' : 'Baru'}</small></article>`;
+                }
+                const requesterKey = item.key;
+                const request = item.value;
+                const requester = globalMembersData[requesterKey] || {};
+                const name = requester.nama || requester.username || request.fromName || 'Player';
+                return `<article class="friend-request-card"><div><div class="friend-request-name">👤 ${escapeHTML(name)}</div><small style="color:#64748b;">Mengirim permintaan pertemanan</small></div><div class="friend-request-actions"><button type="button" class="friend-request-accept" onclick="acceptFriendRequest('${requesterKey}')">Terima</button><button type="button" class="friend-request-reject" onclick="rejectFriendRequest('${requesterKey}')">Tolak</button></div></article>`;
+            }).join('');
+        }
+
+        function renderPersonalFriends() {
+            const container = document.getElementById('personal-friends-list');
+            if (!container) return;
+            if (!activeLoggedInMemberKey) {
+                container.innerHTML = '<div class="empty-notice">Login untuk melihat daftar teman.</div>';
+                return;
+            }
+            const friendKeys = Object.keys(globalFriendsData || {}).filter(key => globalFriendsData[key]);
+            if (!friendKeys.length) {
+                container.innerHTML = '<div class="empty-notice">Kamu belum memiliki teman.</div>';
+                return;
+            }
+            container.innerHTML = friendKeys.map(key => {
+                const friend = globalMembersData[key] || {};
+                const name = friend.nama || friend.username || 'Player';
+                return `<article class="personal-friend-card"><div class="personal-friend-name">👤 ${escapeHTML(name)}</div><div class="personal-friend-actions"><button type="button" class="personal-friend-view" onclick="openProfileDetailModal('${key}')">Lihat Profil</button><button type="button" class="personal-friend-remove" onclick="removeFriend('${key}')">Hapus Teman</button></div></article>`;
+            }).join('');
+        }
+
+        async function sendFriendRequest(targetKey) {
+            if (!activeLoggedInMemberKey) { showResultPopup('Login terlebih dahulu untuk menambahkan teman.'); return; }
+            if (!targetKey || targetKey === activeLoggedInMemberKey || !globalMembersData[targetKey]) return;
+            if (globalFriendsData[targetKey]) { await removeFriend(targetKey); return; }
+
+            const existing = globalSentFriendRequestsData[targetKey];
+            if (existing && existing.status === 'pending') {
+                await cancelFriendRequest(targetKey);
+                return;
+            }
+
+            const reverse = globalFriendRequestsData[targetKey];
+            if (reverse && reverse.status === 'pending') {
+                showResultPopup('Player ini sudah mengirim permintaan. Silakan cek tab Pesan.');
+                return;
+            }
+
+            const sender = globalMembersData[activeLoggedInMemberKey] || {};
+            const createdAt = Date.now();
+            const updates = {};
+            updates['friends/requests/' + targetKey + '/' + activeLoggedInMemberKey] = {
+                fromKey: activeLoggedInMemberKey,
+                fromName: sender.nama || sender.username || 'Player',
+                createdAt,
+                status: 'pending',
+                seenAt: null
+            };
+            updates['friends/sent/' + activeLoggedInMemberKey + '/' + targetKey] = { createdAt, status: 'pending' };
+
+            try {
+                await database.ref().update(updates);
+                globalSentFriendRequestsData[targetKey] = { createdAt, status: 'pending' };
+                renderProfileDetailModalContent(targetKey);
+                updateInboxBadges();
+                showResultPopup('Permintaan Terkirim', 'Berhasil');
+            } catch (error) {
+                console.error('Gagal mengirim permintaan pertemanan:', error);
+                const reason = error && error.code === 'PERMISSION_DENIED'
+                    ? 'Firebase menolak penyimpanan permintaan pertemanan (PERMISSION_DENIED). Periksa Rules Realtime Database.'
+                    : 'Permintaan pertemanan gagal dikirim. Periksa koneksi lalu coba lagi.';
+                showResultPopup(reason);
+            }
+        }
+
+        async function cancelFriendRequest(targetKey) {
+            if (!activeLoggedInMemberKey || !targetKey) return;
+            const updates = {};
+            updates['friends/requests/' + targetKey + '/' + activeLoggedInMemberKey] = null;
+            updates['friends/sent/' + activeLoggedInMemberKey + '/' + targetKey] = null;
+            try {
+                await database.ref().update(updates);
+                delete globalSentFriendRequestsData[targetKey];
+                renderProfileDetailModalContent(targetKey);
+                updateInboxBadges();
+            } catch (error) {
+                console.error('Gagal membatalkan permintaan pertemanan:', error);
+                showResultPopup(error && error.code === 'PERMISSION_DENIED'
+                    ? 'Firebase menolak pembatalan permintaan (PERMISSION_DENIED). Periksa Rules Realtime Database.'
+                    : 'Permintaan tidak bisa dibatalkan. Periksa koneksi lalu coba lagi.');
+            }
+        }
+
+        async function acceptFriendRequest(requesterKey) {
+            if (!activeLoggedInMemberKey || !requesterKey) return;
+            const requestRef = database.ref('friends/requests/' + activeLoggedInMemberKey + '/' + requesterKey);
+            const snapshot = await requestRef.once('value');
+            if (!snapshot.exists() || snapshot.val()?.status !== 'pending') return;
+            if (!globalMembersData[requesterKey]) { showResultPopup('Akun pengirim sudah tidak tersedia.'); return; }
+            const updates = {};
+            updates['friends/list/' + activeLoggedInMemberKey + '/' + requesterKey] = true;
+            updates['friends/list/' + requesterKey + '/' + activeLoggedInMemberKey] = true;
+            updates['friends/requests/' + activeLoggedInMemberKey + '/' + requesterKey] = null;
+            updates['friends/requests/' + requesterKey + '/' + activeLoggedInMemberKey] = null;
+            updates['friends/sent/' + requesterKey + '/' + activeLoggedInMemberKey] = null;
+            updates['friends/sent/' + activeLoggedInMemberKey + '/' + requesterKey] = null;
+            const privateMessageKey = database.ref('friends/notifications/' + requesterKey).push().key;
+            const acceptingMember = globalMembersData[activeLoggedInMemberKey] || {};
+            updates['friends/notifications/' + requesterKey + '/' + privateMessageKey] = {
+                type: 'friend_accepted',
+                fromKey: activeLoggedInMemberKey,
+                fromName: acceptingMember.nama || acceptingMember.username || 'Player',
+                message: 'telah menerima permintaan pertemananmu. Kalian sekarang berteman!',
+                createdAt: Date.now(),
+                seenAt: null
+            };
+            try {
+                await database.ref().update(updates);
+                showResultPopup('Permintaan diterima. Kalian sekarang berteman!');
+            } catch (error) {
+                console.error('Gagal menerima permintaan pertemanan:', error);
+                showResultPopup(error && error.code === 'PERMISSION_DENIED'
+                    ? 'Firebase menolak konfirmasi pertemanan (PERMISSION_DENIED). Periksa Rules Realtime Database.'
+                    : 'Permintaan tidak bisa diterima. Periksa koneksi lalu coba lagi.');
+            }
+        }
+
+        async function rejectFriendRequest(requesterKey) {
+            if (!activeLoggedInMemberKey || !requesterKey) return;
+            const updates = {};
+            updates['friends/requests/' + activeLoggedInMemberKey + '/' + requesterKey] = null;
+            updates['friends/requests/' + requesterKey + '/' + activeLoggedInMemberKey] = null;
+            updates['friends/sent/' + requesterKey + '/' + activeLoggedInMemberKey] = null;
+            updates['friends/sent/' + activeLoggedInMemberKey + '/' + requesterKey] = null;
+            try {
+                await database.ref().update(updates);
+                showResultPopup('Permintaan pertemanan ditolak.');
+            } catch (error) {
+                console.error('Gagal menolak permintaan pertemanan:', error);
+                showResultPopup(error && error.code === 'PERMISSION_DENIED'
+                    ? 'Firebase menolak penolakan permintaan (PERMISSION_DENIED). Periksa Rules Realtime Database.'
+                    : 'Permintaan tidak bisa ditolak. Periksa koneksi lalu coba lagi.');
+            }
+        }
+
+        async function removeFriend(friendKey) {
+            if (!activeLoggedInMemberKey || !friendKey || !globalFriendsData[friendKey]) return;
+            const updates = {};
+            updates['friends/list/' + activeLoggedInMemberKey + '/' + friendKey] = null;
+            updates['friends/list/' + friendKey + '/' + activeLoggedInMemberKey] = null;
+            try {
+                await database.ref().update(updates);
+                delete globalFriendsData[friendKey];
+                renderProfileDetailModalContent(friendKey);
+                renderPersonalFriends();
+                showResultPopup('Teman berhasil dihapus.');
+            } catch (error) {
+                console.error('Gagal menghapus teman:', error);
+                showResultPopup(error && error.code === 'PERMISSION_DENIED'
+                    ? 'Firebase menolak penghapusan teman (PERMISSION_DENIED). Periksa Rules Realtime Database.'
+                    : 'Teman tidak bisa dihapus. Periksa koneksi lalu coba lagi.');
+            }
+        }
+
+        function renderFriendActionButton(targetKey) {
+            if (!activeLoggedInMemberKey || targetKey === activeLoggedInMemberKey) return '';
+            const isFriend = !!globalFriendsData[targetKey];
+            const isPending = !!(globalSentFriendRequestsData[targetKey] && globalSentFriendRequestsData[targetKey].status === 'pending');
+            const isMinus = isFriend || isPending;
+            const title = isFriend ? 'Hapus dari daftar teman' : (isPending ? 'Batalkan permintaan pertemanan' : 'Tambah teman');
+            const stateClass = isFriend ? ' is-friend' : (isPending ? ' is-pending' : '');
+            // Simbol + / − diberi jarak lebih lebar dari ikon orang agar tidak terlihat menempel.
+            const actionIcon = isMinus
+                ? '<circle cx="16.5" cy="6.5" r="3.2"></circle><path d="M10 20.5c.5-3.6 2.7-5.5 6.5-5.5s6 1.9 6.5 5.5"></path><path d="M2.5 15.8h4.2"></path>'
+                : '<circle cx="16.5" cy="6.5" r="3.2"></circle><path d="M10 20.5c.5-3.6 2.7-5.5 6.5-5.5s6 1.9 6.5 5.5"></path><path d="M4.6 13.7v4.2M2.5 15.8h4.2"></path>';
+            return `<button type="button" class="profile-friend-action${stateClass}" onclick="event.stopPropagation();sendFriendRequest('${targetKey}')" aria-label="${title}" aria-pressed="${isMinus}" title="${title}"><svg viewBox="0 0 24 24" aria-hidden="true">${actionIcon}</svg></button>`;
+        }
+
         // Ikon Foto Profil hanya dirender pada Detail Profil. Semua artwork berupa SVG inline lokal.
         function renderFotoProfilIcon(iconId) {
             const icons = {
@@ -73,7 +404,7 @@
             let isGelarVipPlus = (member.gelar && member.gelar.toLowerCase().includes('vip plus'));
             let isGelarVip = (member.gelar && member.gelar.toLowerCase().includes('vip'));
             const isAdminRuangMabar = String(member.gelar || "").trim().toLowerCase() === "admin ruang mabar";
-            const gelarClass = isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"));
+            const gelarClass = String(member.gelar || "").toLowerCase() === "tukang gacha" ? "member-gelar vip-plus" : (String(member.gelar || "").toLowerCase() === "best friend" ? "member-gelar best-friend" : (isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"))));
             const gelarLabel = isAdminRuangMabar ? "Admin" : member.gelar;
             const gelarHTML = (member.gelar && member.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(gelarLabel)}</span>` : '<span style="color:#94a3b8;">-</span>';
             const presenceDisplay = getMemberPresenceDisplay(member);
@@ -87,13 +418,14 @@
                 hiasanDetailText = activeDetailId;
             }
             const detailClass = activeDetailId === 'vip_plus_gold' && !hasActiveVipPlus(member) ? '' : (hiasanDetailClassMap[activeDetailId] || '');
-            const detailCardStart = detailClass ? `<div class="${detailClass}">` : '';
-            const detailCardEnd = detailClass ? '</div>' : '';
+            const detailCardStart = `<div class="profile-detail-friend-shell ${detailClass}">`;
+            const detailCardEnd = '</div>';
 
             const fotoProfilHTML = renderFotoProfilIcon(member.fotoProfil);
 
             content.innerHTML = `
                 ${detailCardStart}
+                ${renderFriendActionButton(key)}
                 <div style="text-align: center; margin-bottom: 16px;">
                     ${fotoProfilHTML}
                     <h3 style="font-size: 1.2rem; margin-bottom: 4px;">
@@ -437,20 +769,27 @@
             } catch (e) { showResultPopup('Gagal membuat akun. Coba lagi.'); }
         }
 
+        function openPersonalizationFaq() {
+            const dialog = document.getElementById('personalizationFaqDialog');
+            if (dialog && !dialog.open) dialog.showModal();
+        }
+
         function switchPersonalPanel(panel) {
-            if (!['hiasan','informasi','inventory'].includes(panel)) return;
+            if (!['hiasan','informasi','inventory','friends'].includes(panel)) return;
             document.querySelectorAll('.personal-subtab').forEach(button => button.classList.toggle('active', button.dataset.personalPanel === panel));
             document.querySelectorAll('.personal-panel').forEach(element => element.classList.toggle('active', element.id === `personal-panel-${panel}`));
             const actions = document.getElementById('personal-panel-actions');
-            if (actions) actions.classList.toggle('active', panel !== 'inventory');
+            if (actions) actions.classList.toggle('active', panel !== 'inventory' && panel !== 'friends');
+            if (panel === 'friends') renderPersonalFriends();
         }
 
         function updateShopDiamondDisplay() {
-            const display = document.getElementById('shop-player-diamond');
-            if (!display) return;
+            const displays = [document.getElementById('shop-player-diamond'), document.getElementById('shop-discount-player-diamond')].filter(Boolean);
+            if (!displays.length) return;
             const key = activeLoggedInMemberKey;
             const member = key && globalMembersData[key];
-            display.textContent = member ? `💎 Diamond kamu: ${Number(member.diamond || 0).toLocaleString('id-ID')}` : '💎 Diamond kamu: Login untuk melihat saldo.';
+            const text = member ? `💎 Diamond kamu: ${Number(member.diamond || 0).toLocaleString('id-ID')}` : '💎 Diamond kamu: Login untuk melihat saldo.';
+            displays.forEach(display => { display.textContent = text; });
         }
 
         async function loginMember() {
@@ -494,6 +833,7 @@
                 clearExpiredVipPlusState(expiredVipUpdates, memberKey, m);
                 if (Object.keys(expiredVipUpdates).length) database.ref().update(expiredVipUpdates);
                 activeLoggedInMemberKey = memberKey;
+                startFriendInboxListeners(memberKey);
                 activeMemberActivityStatus = getActivityStatusForTab(getCurrentActiveTab());
                 if (typeof renderChats === 'function') renderChats();
                 localStorage.setItem('ruangMabarLoggedInMemberKey', memberKey);
@@ -503,6 +843,8 @@
                 startQuestTimeTracking();
                 document.getElementById('member-login-box').style.display = 'none';
                 document.getElementById('member-edit-box').style.display = 'block';
+                const faqButton = document.getElementById('personalizationFaqButton');
+                if (faqButton) faqButton.style.display = 'grid';
                 document.getElementById('member-personal-profile-preview').style.display = 'block';
                 updateMemberPersonalView(m);
                 switchPersonalPanel('hiasan');
@@ -516,13 +858,18 @@
 
         function logoutMember() {
             if (activeLoggedInMemberKey) setMemberOnlineStatus(activeLoggedInMemberKey, false);
+            stopFriendInboxListeners();
             if (questTimeTicker) { clearInterval(questTimeTicker); questTimeTicker = null; }
             localStorage.removeItem('ruangMabarLoggedInMemberKey');
             activeLoggedInMemberKey = null;
+            updateInboxBadges();
+            if (typeof updateChatUnreadIndicators === 'function') updateChatUnreadIndicators();
             if (typeof renderChats === 'function') renderChats();
             updateShopDiamondDisplay();
             document.getElementById('member-login-box').style.display = 'block';
             document.getElementById('member-edit-box').style.display = 'none';
+            const faqButton = document.getElementById('personalizationFaqButton');
+            if (faqButton) faqButton.style.display = 'none';
             document.getElementById('member-personal-profile-preview').style.display = 'none';
             const personalProfileCard = document.getElementById('member-personal-profile-card');
             if (personalProfileCard) personalProfileCard.innerHTML = '';

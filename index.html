@@ -26,7 +26,7 @@
         <h1>Profil Ruang Mabar</h1>
         <div class="header-btn-group">
             <button class="tab-btn leaderboard-icon-tab" onclick="switchTab('leaderboard')" aria-label="Papan Peringkat" title="Papan Peringkat">🏆</button>
-            <button class="tab-btn information-icon-tab" onclick="switchTab('information')" aria-label="Informasi" title="Informasi">✉️</button>
+            <button class="tab-btn information-icon-tab inbox-trigger" onclick="openInformationInbox()" aria-label="Kotak Masuk" title="Kotak Masuk">✉️<span id="inbox-header-dot" class="inbox-unread-dot" hidden></span></button>
             <button class="btn-admin" onclick="openAdminModal()">⚙️ Admin</button>
         </div>
     </header>
@@ -34,14 +34,14 @@
     <div class="container">
         <div class="nav-tabs">
             <button class="tab-btn active" onclick="switchTab('profil')">👥 Profil</button>
-            <button class="tab-btn" onclick="switchTab('shop')">🛒 Shop</button>
+            <button class="tab-btn" id="nav-shop" onclick="switchTab('shop')">🛒 Shop</button>
             <button class="tab-btn" onclick="switchTab('event')">🎉 Event</button>
             <button class="tab-btn" onclick="switchTab('personal')">⚙️ Personalisasi</button>
             <button class="tab-btn" onclick="switchTab('home')">🏠 Home</button>
             <button class="tab-btn" onclick="switchTab('arcade')">🕹 Arcade</button>
-            <button class="tab-btn" onclick="switchTab('quest')">🎯 Quest</button>
+            <button class="tab-btn" id="nav-quest" onclick="switchTab('quest')">🎯 Quest<span id="quest-nav-dot" class="quest-notification-dot" hidden aria-label="Ada quest yang siap diklaim"></span></button>
             <button class="tab-btn" onclick="switchTab('pinjaman')">💰 Pinjaman</button>
-            <button class="tab-btn" onclick="switchTab('chat')">💬 Chat</button>
+            <button class="tab-btn" id="nav-chat" onclick="switchTab('chat')">💬 Chat</button>
         </div>
 
         <!-- TAB PROFIL -->
@@ -59,7 +59,7 @@
         <!-- TAB SHOP: pilihan kategori lalu masuk ke Shop Resmi / Marketplace -->
         <div id="tab-shop" class="tab-content">
             <div id="shopCategoryView" class="shop-category-view">
-                <button type="button" class="shop-category-card shop-category-official" onclick="showShopView('official')">
+                <button type="button" id="shop-category-official" class="shop-category-card shop-category-official" onclick="showShopView('official')">
                     <span class="shop-category-icon" aria-hidden="true">🛒</span>
                     <span class="shop-category-copy">
                         <strong>Shop Resmi</strong>
@@ -67,7 +67,7 @@
                     </span>
                     <span class="shop-category-arrow" aria-hidden="true">›</span>
                 </button>
-                <button type="button" class="shop-category-card shop-category-market" onclick="showShopView('marketplace')">
+                <button type="button" id="shop-category-marketplace" class="shop-category-card shop-category-market" onclick="showShopView('marketplace')">
                     <span class="shop-category-icon" aria-hidden="true">🏪</span>
                     <span class="shop-category-copy">
                         <strong>Marketplace Member</strong>
@@ -75,28 +75,47 @@
                     </span>
                     <span class="shop-category-arrow" aria-hidden="true">›</span>
                 </button>
+                <button type="button" id="shop-category-building" class="shop-category-card shop-category-building" onclick="showShopView('building')">
+                    <span class="shop-category-icon" aria-hidden="true">🏗️</span>
+                    <span class="shop-category-copy">
+                        <strong>Toko Bangunan</strong>
+                        <small>Tanah, lantai, dan furniture untuk Home.</small>
+                    </span>
+                    <span class="shop-category-arrow" aria-hidden="true">›</span>
+                </button>
             </div>
 
             <div id="shop-main-content" class="store-view shop-subview" style="display:none;">
                 <section id="shop-official-category-view">
-                    <div class="shop-subview-heading shop-official-heading">
+                    <div id="shop-official-category-heading" class="shop-subview-heading shop-official-heading">
                         <div class="shop-subview-heading-copy">
                             <span class="store-eyebrow">RUANG MABAR • OFFICIAL</span>
                             <h2>🛒 Shop Resmi</h2>
                             <p>Pilih kategori untuk melihat koleksi item yang tersedia.</p>
                         </div>
                         <div class="shop-heading-actions">
+                            <button type="button" class="loan-faq-button" onclick="openOfficialShopFaq()" aria-label="FAQ Shop Resmi" title="FAQ">?</button>
                             <button type="button" class="shop-heading-back" onclick="showShopView('categories')" aria-label="Kembali ke pilihan Shop">×</button>
                         </div>
                     </div>
-                    <nav class="shop-official-category-list" aria-label="Kategori Shop Resmi">
-                        <button type="button" class="shop-official-category-card category-name" onclick="selectShopCategory('hiasan-nama')"><span class="shop-official-category-icon">✨</span><span class="shop-official-category-copy"><strong>Hiasan Nama</strong><small>Efek dan warna khusus untuk nama profil.</small></span><span class="shop-category-arrow">›</span></button>
-                        <button type="button" class="shop-official-category-card category-box" onclick="selectShopCategory('kotak-nama')"><span class="shop-official-category-icon">▣</span><span class="shop-official-category-copy"><strong>Kotak Nama</strong><small>Latar dan tampilan khusus kotak nama.</small></span><span class="shop-category-arrow">›</span></button>
-                        <button type="button" class="shop-official-category-card category-profile" onclick="selectShopCategory('hiasan-profil')"><span class="shop-official-category-icon">🖼️</span><span class="shop-official-category-copy"><strong>Hiasan Profil</strong><small>Bingkai dan hiasan untuk profilmu.</small></span><span class="shop-category-arrow">›</span></button>
-                        <button type="button" class="shop-official-category-card category-detail" onclick="selectShopCategory('hiasan-detail')"><span class="shop-official-category-icon">💠</span><span class="shop-official-category-copy"><strong>Hiasan Detail Profil</strong><small>Gaya visual untuk bagian detail profil.</small></span><span class="shop-category-arrow">›</span></button>
-                        <button type="button" class="shop-official-category-card category-gamepass" onclick="selectShopCategory('gamepass')"><span class="shop-official-category-icon">👑</span><span class="shop-official-category-copy"><strong>Gamepass</strong><small>Pilihan benefit dan keanggotaan.</small></span><span class="shop-category-arrow">›</span></button>
-                        <button type="button" class="shop-official-category-card category-item" onclick="selectShopCategory('item')"><span class="shop-official-category-icon">🎟️</span><span class="shop-official-category-copy"><strong>Item</strong><small>Tiket dan item tambahan lainnya.</small></span><span class="shop-category-arrow">›</span></button>
+                    <nav id="shop-official-category-nav" class="shop-official-category-list" aria-label="Kategori Shop Resmi">
+                        <button type="button" id="shop-official-hiasan-nama" class="shop-official-category-card category-name" onclick="selectShopCategory('hiasan-nama')"><span class="shop-official-category-icon">✨</span><span class="shop-official-category-copy"><strong>Hiasan Nama</strong><small>Efek dan warna khusus untuk nama profil.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-official-kotak-nama" class="shop-official-category-card category-box" onclick="selectShopCategory('kotak-nama')"><span class="shop-official-category-icon">▣</span><span class="shop-official-category-copy"><strong>Kotak Nama</strong><small>Latar dan tampilan khusus kotak nama.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-official-hiasan-profil" class="shop-official-category-card category-profile" onclick="selectShopCategory('hiasan-profil')"><span class="shop-official-category-icon">🖼️</span><span class="shop-official-category-copy"><strong>Hiasan Profil</strong><small>Bingkai dan hiasan untuk profilmu.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-official-hiasan-detail" class="shop-official-category-card category-detail" onclick="selectShopCategory('hiasan-detail')"><span class="shop-official-category-icon">💠</span><span class="shop-official-category-copy"><strong>Hiasan Detail Profil</strong><small>Gaya visual untuk bagian detail profil.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-official-gamepass" class="shop-official-category-card category-gamepass" onclick="selectShopCategory('gamepass')"><span class="shop-official-category-icon">👑</span><span class="shop-official-category-copy"><strong>Gamepass</strong><small>Pilihan benefit dan keanggotaan.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-official-item" class="shop-official-category-card category-item" onclick="selectShopCategory('item')"><span class="shop-official-category-icon">🎟️</span><span class="shop-official-category-copy"><strong>Item</strong><small>Tiket dan item tambahan lainnya.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-official-discount" class="shop-official-category-card category-discount" onclick="selectShopOfficialView('discount')"><span class="shop-official-category-icon">🏷️</span><span class="shop-official-category-copy"><strong>Barang Diskon</strong><small>Lihat semua item Shop Resmi yang sedang diskon.</small></span><span class="shop-category-arrow">›</span></button>
                     </nav>
+                    <section id="shop-discount-items-view" style="display:none;">
+                        <div class="shop-subview-heading shop-official-heading">
+                            <div class="shop-subview-heading-copy"><span class="store-eyebrow">RUANG MABAR • PROMO</span><h2>🏷️ Barang Diskon</h2><p>Semua item yang sedang diskon, diurutkan dari persentase terbesar.</p></div>
+                            <div class="shop-heading-actions"><button type="button" class="shop-heading-back" onclick="showShopView('categories')" aria-label="Tutup Shop Resmi">×</button></div>
+                        </div>
+                        <div id="shop-discount-player-diamond" class="store-wallet">💎 Diamond kamu: Login untuk melihat saldo.</div>
+                        <label class="store-search" for="shop-discount-search"><span aria-hidden="true">⌕</span><input id="shop-discount-search" type="search" placeholder="Cari barang diskon..." oninput="renderDiscountShop()" autocomplete="off"></label>
+                        <div id="shop-discount-list" class="shop-list"></div>
+                    </section>
                 </section>
 
                 <section id="shop-official-items-view" style="display:none;">
@@ -107,6 +126,7 @@
                             <p id="shop-category-description">Percantik nama profil dengan berbagai efek dan warna.</p>
                         </div>
                         <div class="shop-heading-actions">
+                            <button type="button" class="loan-faq-button" onclick="openOfficialShopFaq()" aria-label="FAQ Shop Resmi" title="FAQ">?</button>
                             <button type="button" class="shop-heading-back" onclick="showShopOfficialCategories()" aria-label="Kembali ke kategori Shop Resmi">×</button>
                         </div>
                     </div>
@@ -118,6 +138,44 @@
                     <div id="loading-shop" class="empty-notice">Memuat item Shop...</div>
                     <div id="empty-shop" class="empty-notice" style="display: none;">Belum ada item di Shop.</div>
                     <div id="shop-list" class="shop-list"></div>
+                </section>
+            </div>
+
+            <div id="shop-building-content" class="store-view shop-subview building-store-view" style="display:none;">
+                <section id="building-shop-category-view">
+                    <div class="shop-subview-heading shop-building-heading">
+                        <div class="shop-subview-heading-copy">
+                            <span class="store-eyebrow">RUANG MABAR • HOME</span>
+                            <h2>🏗️ Toko Bangunan</h2>
+                            <p>Pilih kategori untuk melihat perlengkapan rumah.</p>
+                        </div>
+                        <div class="shop-heading-actions">
+                            <button type="button" class="shop-heading-back" onclick="showShopView('categories')" aria-label="Kembali ke kategori Shop">×</button>
+                        </div>
+                    </div>
+                    <nav class="shop-official-category-list" aria-label="Kategori Toko Bangunan">
+                        <button type="button" id="shop-building-tanah" class="shop-official-category-card category-land" onclick="selectBuildingShopCategory('tanah')"><span class="shop-official-category-icon">🟫</span><span class="shop-official-category-copy"><strong>Tanah</strong><small>Beli dan perluas area rumahmu.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-building-lantai" class="shop-official-category-card category-floor" onclick="selectBuildingShopCategory('lantai')"><span class="shop-official-category-icon">▦</span><span class="shop-official-category-copy"><strong>Lantai</strong><small>Pilih lantai untuk dipasang di area rumah.</small></span><span class="shop-category-arrow">›</span></button>
+                        <button type="button" id="shop-building-furniture" class="shop-official-category-card category-furniture" onclick="selectBuildingShopCategory('furniture')"><span class="shop-official-category-icon">🪑</span><span class="shop-official-category-copy"><strong>Furniture</strong><small>Lengkapi rumah dengan berbagai perabot.</small></span><span class="shop-category-arrow">›</span></button>
+                    </nav>
+                </section>
+                <section id="building-shop-items-view" style="display:none;">
+                    <div class="shop-subview-heading shop-building-heading">
+                        <div class="shop-subview-heading-copy">
+                            <span class="store-eyebrow">RUANG MABAR • TOKO BANGUNAN</span>
+                            <h2 id="building-shop-category-title">🟫 Tanah</h2>
+                            <p id="building-shop-category-description">Perlengkapan untuk area rumah.</p>
+                        </div>
+                        <div class="shop-heading-actions">
+                            <button type="button" class="shop-heading-back" onclick="showBuildingShopCategories()" aria-label="Kembali ke kategori Toko Bangunan">×</button>
+                        </div>
+                    </div>
+                    <div id="building-shop-player-diamond" class="store-wallet">💎 Diamond kamu: Login untuk melihat saldo.</div>
+                    <label class="store-search" for="building-shop-search">
+                        <span aria-hidden="true">⌕</span>
+                        <input id="building-shop-search" type="search" placeholder="Cari perlengkapan bangunan..." oninput="renderBuildingShop()" autocomplete="off">
+                    </label>
+                    <div id="building-shop-item-list" class="shop-list"></div>
                 </section>
             </div>
 
@@ -191,7 +249,10 @@
                         <h2 id="loansBankTitle">🏦 Pinjaman Bank Resmi</h2>
                         <p>Pilihan pinjaman resmi dengan ketentuan yang ditetapkan admin.</p>
                     </div>
-                    <div class="shop-heading-actions"><button type="button" class="shop-heading-back" onclick="showLoanView('categories')" aria-label="Kembali ke pilihan pinjaman">×</button></div>
+                    <div class="shop-heading-actions">
+                        <button type="button" class="loan-faq-button" onclick="openBankLoanFaq()" aria-label="FAQ Pinjaman Bank Resmi" title="FAQ">?</button>
+                        <button type="button" class="shop-heading-back" onclick="showLoanView('categories')" aria-label="Kembali ke pilihan pinjaman">×</button>
+                    </div>
                 </div>
                 <section class="loan-section-placeholder loan-list-panel loan-bank-panel">
                     <div class="loan-section-heading"><span>🏦</span><div><h3>Pilihan Pinjaman Resmi</h3><p>Periksa nominal dan total pelunasan sebelum mengajukan.</p></div></div>
@@ -201,47 +262,113 @@
             </section>
         </div>
 
-        <!-- TAB EVENT: mini-game dan shop event season -->
+        <!-- TAB EVENT: game dodge dan toko Event Natal -->
         <div id="tab-event" class="tab-content">
-            <div id="season-event-empty" class="empty-notice">Belum ada event yang tersedia. Nantikan update selanjutnya ya!</div>
-            <div id="season-event-ended" class="empty-notice" style="display:none;">Event telah berakhir</div>
+            <div id="season-event-empty" class="empty-notice">Belum ada event Natal yang tersedia. Nantikan update selanjutnya ya!</div>
+            <div id="season-event-ended" class="empty-notice" style="display:none;">Event Natal telah berakhir</div>
             <div id="season-event-main" style="display:none;">
-                <div class="card-box" style="margin-bottom:14px;border-color:#8b5cf6;background:linear-gradient(135deg,#f5f3ff,#eef2ff);">
-                    <h3 id="season-event-title" style="color:#5b21b6;margin-bottom:5px;">🎉 Event Season</h3>
-                    <p id="season-event-countdown" style="font-size:.84rem;color:#475569;margin:0;"></p>
-                    <p style="font-size:.86rem;color:#334155;margin:8px 0 0;">Tangkap Candy yang jatuh dan tukarkan dengan hadiah Halloween permanen di Shop Event.</p>
+                <div class="card-box christmas-event-header">
+                    <h3 id="season-event-title">🎄 Event Natal</h3>
+                    <p id="season-event-countdown"></p>
+                    <p class="christmas-event-description">Hindari rintangan, kumpulkan permen, lalu tukarkan dengan hadiah Natal permanen!</p>
                 </div>
-                <div style="display:flex;gap:8px;margin-bottom:14px;">
-                    <button type="button" class="leaderboard-category-btn active" id="season-event-game-tab" onclick="switchSeasonEventView('game')">🎯 Permainan</button>
-                    <button type="button" class="leaderboard-category-btn" id="season-event-shop-tab" onclick="switchSeasonEventView('shop')">🛍️ Shop</button>
+                <div class="christmas-event-tabs">
+                    <button type="button" class="leaderboard-category-btn active" id="season-event-game-tab" onclick="switchSeasonEventView('game')">🎮 Permainan</button>
+                    <button type="button" class="leaderboard-category-btn" id="season-event-shop-tab" onclick="switchSeasonEventView('shop')">🎁 Toko Event</button>
+                    <button type="button" class="leaderboard-category-btn" id="season-event-wheel-tab" onclick="switchSeasonEventView('wheel')">🎡 Lucky Wheel</button>
                 </div>
-                <section id="season-event-game-view" class="card-box" style="margin-bottom:14px;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-                        <div><h3 style="margin:0;color:#9a3412;">🎃 Candy Catcher</h3><p style="font-size:.82rem;color:#64748b;margin:4px 0 0;">Geser kantong ke kiri atau kanan untuk menangkap permen yang jatuh. 8 Miss = permainan berakhir!</p></div>
-                        <div style="font-weight:800;color:#c2410c;">🍬 Candy: <span id="season-game-score">0</span> · Miss: <span id="season-game-misses">0</span>/8</div>
+                <section id="season-event-game-view" class="card-box christmas-game-card">
+                    <div class="christmas-game-heading">
+                        <div><h3>❄️ Winter Dodge</h3><p>Gerakkan karakter dengan joystick untuk menghindari rintangan dari samping dan mengambil permen.</p></div>
+                        <div class="christmas-game-stats" aria-live="polite">
+                            <span>⭐ Skor <strong id="season-game-score">0</strong></span>
+                            <span>🍬 Permen <strong id="season-game-candy-count">0</strong></span>
+                            <span>Nyawa <strong id="season-game-lives">❤️❤️❤️</strong></span>
+                        </div>
                     </div>
-                    <div id="season-game-arena" style="position:relative;height:360px;max-height:60vh;min-height:260px;overflow:hidden;border:2px solid #f97316;border-radius:14px;background:linear-gradient(180deg,#1e1b4b 0%,#312e81 55%,#7c2d12 100%);touch-action:pan-y;">
-                        <div id="season-game-candy-layer" style="position:absolute;inset:0;overflow:hidden;"></div>
-                        <div id="season-game-basket" style="position:absolute;bottom:8px;left:calc(50% - 34px);width:68px;height:43px;display:flex;align-items:center;justify-content:center;font-size:2.5rem;filter:drop-shadow(0 3px 4px #0008);pointer-events:none;">🧺</div>
-                        <div id="season-game-overlay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;font-weight:800;background:#0f172a99;z-index:5;">Tekan “Mulai Permainan” lalu geser kantong untuk menangkap Candy!</div>
+                    <div id="season-game-arena" class="christmas-game-arena">
+                        <canvas id="season-game-canvas" width="900" height="500" aria-label="Arena permainan Event Natal"></canvas>
+                        <div id="season-game-overlay" class="christmas-game-overlay">Tekan “Mulai Permainan”, lalu gunakan joystick untuk bergerak ke segala arah.</div>
                     </div>
-                    <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;">
-                        <span style="font-size:.86rem;color:#64748b;">1 Candy tertangkap = 1 Candy. Kecepatan dan jumlah permen meningkat seiring waktu.</span>
+                    <div class="christmas-game-controls">
+                        <div class="christmas-game-left-controls">
+                            <div class="christmas-joystick-wrap">
+                                <div id="season-game-joystick" class="christmas-joystick" role="application" aria-label="Joystick gerakan karakter">
+                                    <div class="christmas-joystick-knob" id="season-game-joystick-knob"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="christmas-game-actions">
+                            <button type="button" class="btn-action christmas-howto-button" id="season-game-howto" aria-expanded="false" aria-controls="season-game-howto-modal" onclick="toggleSeasonEventHowTo()">📖 Cara bermain</button>
+                            <div class="christmas-game-wallet">🎟️ Play Ticket digunakan: <strong>1 tiket / permainan</strong></div>
+                        </div>
                         <button type="button" class="btn-action" id="season-game-start" onclick="startSeasonEventGame()">▶️ Mulai Permainan</button>
                     </div>
                 </section>
+                <div id="season-game-howto-modal" class="modal-overlay christmas-howto-modal" role="dialog" aria-modal="true" aria-labelledby="season-game-howto-title" aria-hidden="true">
+                    <div class="modal-content christmas-howto-modal-content">
+                        <div class="modal-header"><h2 id="season-game-howto-title">📖 Cara Bermain</h2><button type="button" class="btn-close" aria-label="Tutup cara bermain" onclick="toggleSeasonEventHowTo()">&times;</button></div>
+                        <div class="modal-body christmas-howto-modal-body">
+                            <strong>🎯 Tujuan permainan</strong>
+                            <p>Gerakkan karakter dengan joystick untuk menghindari benda yang melintas.</p>
+                            <div class="christmas-howto-item christmas-howto-collect"><span>🍬 🍭</span><div><strong>Ambil</strong><small>Permen dan permen lolipop. Setiap permen bernilai 1.</small></div></div>
+                            <div class="christmas-howto-item christmas-howto-avoid"><span>🪨 🧊 🌲 ☄️</span><div><strong>Hindari</strong><small>Batu, bongkahan es, pohon, dan meteor. Tiga kali tabrakan mengakhiri permainan.</small></div></div>
+                            <p class="christmas-howto-note">Objek bergerak pelan di awal, lalu kecepatannya meningkat bertahap seiring waktu bermain.</p>
+                        </div>
+                    </div>
+                </div>
                 <section id="season-event-shop-view" style="display:none;">
-                    <div class="card-box" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;"><strong>🍬 Candy Kamu</strong><strong id="season-shop-coins" style="font-size:1.15rem;color:#7c3aed;">0</strong></div>
+                    <div class="card-box christmas-event-wallet"><strong>🍬 Permen Natal Kamu</strong><strong id="season-shop-coins">0</strong></div>
                     <div id="season-event-shop-items" class="shop-list"></div>
+                </section>
+                <section id="season-event-wheel-view" class="christmas-wheel-view" style="display:none;">
+                    <div class="card-box christmas-event-wallet"><strong>🍬 Permen Natal Kamu</strong><strong id="season-wheel-coins">0</strong></div>
+                    <div class="card-box christmas-wheel-card">
+                        <h3>🎡 Lucky Wheel Natal</h3>
+                        <p class="christmas-wheel-description">Putar roda untuk mendapatkan hiasan Natal secara acak. Item duplikat tetap masuk ke Inventory.</p>
+                        <div class="christmas-wheel-layout">
+                            <div class="christmas-wheel-stage">
+                                <div class="christmas-wheel-pointer" aria-hidden="true">▼</div>
+                                <div id="season-wheel-disc" class="christmas-wheel-disc" role="img" aria-label="Roda hadiah Natal: Kotak Frost Noel, Frost Noel Shiny, Desa Natal Bersalju, dan Hutan Natal Bersalju">
+                                    <span class="christmas-wheel-label christmas-wheel-label-box">Kotak Frost Noel</span>
+                                    <span class="christmas-wheel-label christmas-wheel-label-name">Frost Noel Shiny</span>
+                                    <span class="christmas-wheel-label christmas-wheel-label-profile">Desa Natal Bersalju</span>
+                                    <span class="christmas-wheel-label christmas-wheel-label-detail">Hutan Natal Bersalju</span>
+                                    <span class="christmas-wheel-center" aria-hidden="true">🎄</span>
+                                </div>
+                            </div>
+                            <div class="christmas-wheel-details">
+                                <div class="christmas-wheel-prizes">
+                                    <div><span>🎁 Kotak Nama Frost Noel</span><strong>60%</strong></div>
+                                    <div><span>❄️ Frost Noel Shiny</span><strong>30%</strong></div>
+                                    <div><span>🏘️ Desa Natal Bersalju</span><strong>8%</strong></div>
+                                    <div><span>🌲 Hutan Natal Bersalju</span><strong>2%</strong></div>
+                                </div>
+                                <div id="season-wheel-pity" class="christmas-wheel-pity" aria-live="polite">
+                                    <div>🏘️ Pity Hiasan Profil: <strong>0/20</strong></div>
+                                    <div>🌲 Pity Hiasan Detail Profil: <strong>0/30</strong></div>
+                                </div>
+                                <button type="button" class="btn-action christmas-wheel-spin-button" id="season-wheel-spin" onclick="spinChristmasWheel()">🎡 Spin — 25 Permen</button>
+                                <p id="season-wheel-result" class="christmas-wheel-result" aria-live="polite">Hasil spin akan muncul di sini.</p>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             </div>
         </div>
 
         <!-- TAB INFORMASI: menampung konten Event yang sudah ada -->
         <div id="tab-information" class="tab-content">
-            <div id="event-container">
-                <div class="empty-notice">Belum ada pengumuman. Nantikan kabar selanjutnya ya!</div>
+            <div class="inbox-tabs" role="tablist" aria-label="Kotak Masuk">
+                <button type="button" class="inbox-tab active" id="inbox-tab-announcements" role="tab" aria-selected="true" aria-controls="inbox-panel-announcements" onclick="switchInboxTab('announcements')">📢 Pengumuman Resmi<span id="inbox-announcements-dot" class="inbox-unread-dot" hidden></span></button>
+                <button type="button" class="inbox-tab" id="inbox-tab-messages" role="tab" aria-selected="false" aria-controls="inbox-panel-messages" onclick="switchInboxTab('messages')">✉️ Pesan<span id="inbox-messages-dot" class="inbox-unread-dot" hidden></span></button>
             </div>
+            <section id="inbox-panel-announcements" class="inbox-panel active" role="tabpanel" aria-labelledby="inbox-tab-announcements">
+                <div id="event-container"><div class="empty-notice">Belum ada pengumuman. Nantikan kabar selanjutnya ya!</div></div>
+            </section>
+            <section id="inbox-panel-messages" class="inbox-panel" role="tabpanel" aria-labelledby="inbox-tab-messages" hidden>
+                <div id="friend-request-list"><div class="empty-notice">Login untuk melihat pesan dan permintaan pertemanan.</div></div>
+            </section>
         </div>
 
         <!-- TAB PERSONALISASI -->
@@ -251,7 +378,7 @@
                 <div id="member-personal-profile-card"></div>
             </div>
             <div class="card-box">
-                <h3 style="margin-bottom: 14px; color: #0f172a;">🔑 Login Member</h3>
+                <div class="personal-login-heading"><h3 style="margin:0;color:#0f172a;">🔑 Login Member</h3><button type="button" id="personalizationFaqButton" class="loan-faq-button" style="display:none;" onclick="openPersonalizationFaq()" aria-label="FAQ Personalisasi" title="FAQ Personalisasi">?</button></div>
                 
                 <div id="member-login-box">
                     <div class="form-group">
@@ -273,13 +400,14 @@
 
                 <div id="member-edit-box" style="display: none;">
                     <div style="background: #e0f2fe; padding: 12px; border-radius: 10px; margin-bottom: 16px; color: #0369a1; font-size: 0.85rem; border: 1px solid #3b82f6; line-height: 1.5;">
-                        ✅ Berhasil Login! Kamu bisa atur Gelar, Hiasan Nama, Hiasan Profil, Bio, dan Sandi kamu di bawah.
+                        ✅ Berhasil Login ke Akun ini
                     </div>
 
                     <div class="personal-subtabs" role="tablist" aria-label="Menu Personalisasi">
                         <button type="button" class="personal-subtab active" data-personal-panel="hiasan" aria-label="Hiasan" title="Hiasan" onclick="switchPersonalPanel('hiasan')">👕</button>
                         <button type="button" class="personal-subtab" data-personal-panel="informasi" aria-label="Edit Informasi" title="Edit Informasi" onclick="switchPersonalPanel('informasi')">✏️</button>
                         <button type="button" class="personal-subtab" data-personal-panel="inventory" aria-label="Inventory" title="Inventory" onclick="switchPersonalPanel('inventory')">📦</button>
+                        <button type="button" class="personal-subtab" data-personal-panel="friends" aria-label="Daftar Teman" title="Daftar Teman" onclick="switchPersonalPanel('friends')">👥</button>
                     </div>
                     <div id="personal-panel-hiasan" class="personal-panel active">
                     <div class="form-group">
@@ -375,6 +503,10 @@
                     </div>
 
                     </div>
+                    <div id="personal-panel-friends" class="personal-panel">
+                        <div class="friends-panel-heading"><h4>👥 Daftar Teman</h4><p>Player yang sudah menerima permintaan pertemananmu atau kamu terima.</p></div>
+                        <div id="personal-friends-list"><div class="empty-notice">Memuat daftar teman...</div></div>
+                    </div>
                     <div id="personal-panel-inventory" class="personal-panel">
                         <h4 style="margin-bottom:10px;color:#0f172a;">📦 Inventory & Item Milik Kamu:</h4>
                         <div id="owned-items-list" style="color:#64748b;font-size:.88rem;line-height:1.6;">Belum memiliki item apapun.</div>
@@ -390,10 +522,54 @@
 
         <!-- TAB HOME -->
         <div id="tab-home" class="tab-content">
-            <section class="card-box" aria-labelledby="home-coming-title" style="max-width:620px;margin:28px auto;text-align:center;padding:30px 22px;">
-                <div aria-hidden="true" style="font-size:2.8rem;margin-bottom:12px;">🏠</div>
-                <h2 id="home-coming-title" style="margin:0 0 10px;color:#0f172a;font-size:1.35rem;">Segera Hadir</h2>
-                <p style="margin:0;color:#64748b;line-height:1.6;">Fitur sedang di persiapkan untuk update selanjutnya, pantau terus ya!</p>
+            <section id="homeGameScreen" class="home-game-screen" aria-label="Rumah Ruang Mabar">
+                <div id="homeGameViewport" class="home-game-viewport">
+                    <div id="homeGameWorld" class="home-game-world" aria-label="Peta rumah 50 kali 50 petak dengan perspektif isometrik">
+                        <div class="home-map-ground" aria-hidden="true"></div>
+                        <div id="homeRoadLayer" class="home-road-layer" aria-hidden="true"></div>
+                        <div id="homeGridLayer" class="home-grid-layer" aria-hidden="true"></div>
+                        <div id="homeLandLayer" class="home-land-layer" aria-label="Tanah milik pemain"></div>
+                        <div id="homeFloorLayer" class="home-floor-layer" aria-label="Lantai rumah"></div>
+                        <div id="homeWallLayer" class="home-wall-layer" aria-label="Tembok rumah"></div>
+                        <div id="homePlayer" class="home-player" aria-label="Karakter pemain"></div>
+                        <div id="homePlayerName" class="home-player-name">Player</div>
+                    </div>
+                </div>
+                <button type="button" class="home-back-button" onclick="backFromHomeGame()" aria-label="Kembali" title="Kembali">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>
+                </button>
+                <div class="home-game-top-label">
+                    <strong>🏡 Home PRM</strong>
+                    <span id="homePositionLabel">26, 26</span>
+                </div>
+                <div id="homeOrientationHint" class="home-orientation-hint" hidden>Putar perangkat ke posisi landscape untuk pengalaman terbaik.</div>
+                <div id="homeJoystick" class="home-joystick" role="application" aria-label="Joystick untuk menggerakkan karakter">
+                    <div class="home-joystick-ring"><div id="homeJoystickStick" class="home-joystick-stick"></div></div>
+                </div>
+                <div class="home-build-controls">
+                    <div class="home-tool-group" role="toolbar" focusgroup="toolbar wrap" aria-label="Peralatan bangunan" aria-controls="homeGameWorld">
+                        <button type="button" id="homeShovelTool" class="home-tool-button" onclick="enterHomeEditFromShovel()" aria-label="Sekop dan alat hapus" title="Sekop" aria-expanded="false"><span aria-hidden="true">🪏</span><span class="home-tool-label">Sekop</span></button>
+                        <div id="homeShovelSubtools" class="home-build-subtools" role="group" aria-label="Pilihan alat sekop" hidden>
+                            <button type="button" class="home-tool-button" data-home-tool="land" onclick="selectHomeBuildTool('land')" aria-label="Pasang tanah" title="Pasang tanah"><span aria-hidden="true">🟫</span><span class="home-tool-label">Tanah</span></button>
+                            <button type="button" class="home-tool-button" data-home-tool="deleteFloor" onclick="selectHomeBuildTool('deleteFloor')" aria-label="Hapus lantai" title="Hapus lantai"><span aria-hidden="true">▧</span><span class="home-tool-label">Hapus lantai</span></button>
+                            <button type="button" class="home-tool-button" data-home-tool="deleteWall" onclick="selectHomeBuildTool('deleteWall')" aria-label="Hapus tembok" title="Hapus tembok"><span aria-hidden="true">🧹</span><span class="home-tool-label">Hapus tembok</span></button>
+                        </div>
+                        <button type="button" id="homeBrickTool" class="home-tool-button" onclick="toggleHomeBuildSubtools()" aria-label="Peralatan bata" title="Peralatan bata" aria-expanded="false"><span aria-hidden="true">🧱</span><span class="home-tool-label">Bata</span></button>
+                        <div id="homeBuildSubtools" class="home-build-subtools" role="group" aria-label="Pilihan peralatan bata" hidden>
+                            <button type="button" id="homeFloorTool" class="home-tool-button" data-home-tool="floor" onclick="openHomeFloorInventory()" aria-label="Lantai" title="Lantai"><span aria-hidden="true">▦</span><span class="home-tool-label">Lantai</span></button>
+                            <button type="button" id="homeWallTool" class="home-tool-button" data-home-tool="wall" onclick="selectHomeBuildTool('wall')" aria-label="Bangun tembok" title="Bangun tembok"><span aria-hidden="true">🧱</span><span class="home-tool-label">Tembok</span></button>
+                        </div>
+                        <button type="button" class="home-tool-button" aria-label="Sofa" title="Sofa (segera hadir)" disabled><span aria-hidden="true">🛋️</span><span class="home-tool-label">Sofa</span></button>
+                    </div>
+                    <div class="home-mode-controls" role="group" aria-label="Mode Home">
+                        <button type="button" id="homeEditModeButton" class="home-mode-button" onclick="toggleHomeEditMode()" aria-label="Aktifkan atau nonaktifkan Mode Edit" title="Mode Edit" aria-pressed="false"><span aria-hidden="true">✎</span><span class="home-tool-label">Edit</span></button>
+                    </div>
+                    <section id="homeFloorInventoryPanel" class="home-floor-inventory-panel" aria-label="Inventory lantai" hidden>
+                        <strong>Inventory Lantai</strong>
+                        <p id="homeSelectedFloorLabel" class="home-selected-floor-label">Pilih lantai untuk dipasang</p>
+                        <div id="homeFloorInventoryList" class="home-floor-inventory-list"></div>
+                    </section>
+                </div>
             </section>
         </div>
 
@@ -405,9 +581,9 @@
                     <p>Selesaikan misi, klaim hadiah, dan kumpulkan lebih banyak diamond serta star.</p>
                 </div>
                 <div class="quest-subtabs">
-                    <button class="quest-subtab active" onclick="switchQuestTab('daily',this)">🌞 Misi Harian</button>
-                    <button class="quest-subtab" onclick="switchQuestTab('weekly',this)">📅 Misi Mingguan</button>
-                    <button class="quest-subtab" onclick="switchQuestTab('special',this)">🏆 Misi Khusus</button>
+                    <button class="quest-subtab active" id="quest-subtab-daily" onclick="switchQuestTab('daily',this)">🌞 Misi Harian<span id="quest-daily-dot" class="quest-notification-dot" hidden aria-label="Ada quest harian yang siap diklaim"></span></button>
+                    <button class="quest-subtab" id="quest-subtab-weekly" onclick="switchQuestTab('weekly',this)">📅 Misi Mingguan<span id="quest-weekly-dot" class="quest-notification-dot" hidden aria-label="Ada quest mingguan yang siap diklaim"></span></button>
+                    <button class="quest-subtab" id="quest-subtab-special" onclick="switchQuestTab('special',this)">🏆 Misi Khusus<span id="quest-special-dot" class="quest-notification-dot" hidden aria-label="Ada quest khusus yang siap diklaim"></span></button>
                 </div>
                 <div id="quest-login-required" class="quest-login-required">Login di tab Personalisasi untuk melihat progres dan mengklaim hadiah Quest.</div>
                 <div id="quest-panel-daily" class="quest-panel active"></div>
@@ -439,20 +615,42 @@
 
         <!-- TAB CHAT -->
         <div id="tab-chat" class="tab-content">
-            <div class="card-box" style="margin-bottom: 16px; background: transparent; border: none; box-shadow: none; padding: 0;">
-                <div class="chat-heading">
-                    <span aria-hidden="true">💬</span>
-                    <h3>Chat Ruang Mabar</h3>
-                </div>
+            <div class="chat-main-shell">
+                <nav class="chat-main-tabs" aria-label="Jenis chat" role="tablist">
+                    <button type="button" class="chat-main-tab active" id="chat-tab-official" role="tab" aria-selected="true" aria-controls="chat-panel-official" onclick="switchChatMainTab('official')">Chat Resmi</button>
+                    <button type="button" class="chat-main-tab" id="chat-tab-private" role="tab" aria-selected="false" aria-controls="chat-panel-private" onclick="switchChatMainTab('private')">Chat Pribadi</button>
+                </nav>
+                <small class="chat-privacy-note">Jangan bagikan informasi yang bersifat Pribadi dan chat kalian akan di tinjau oleh Developer untuk keperluan website</small>
 
-                <div id="loading-chat" class="empty-notice" style="margin-bottom: 12px;">Memuat obrolan...</div>
-                <div id="empty-chat" class="empty-notice" style="display: none; margin-bottom: 12px;">Belum ada pesan chat. Jadilah yang pertama mengirim pesan!</div>
-                
-                <div id="chat-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
-                <div class="chat-composer" role="group" aria-label="Tulis pesan chat">
-                    <input type="text" id="inputChatMessage" placeholder="Tulis pesan kamu..." aria-label="Tulis pesan kamu" onkeydown="if(event.key==='Enter' && !event.isComposing) sendChatMessage()">
-                    <button type="button" class="chat-send-button" onclick="sendChatMessage()" aria-label="Kirim pesan" title="Kirim pesan">➤</button>
-                </div>
+                <section id="chat-panel-official" class="chat-main-panel active" role="tabpanel" aria-labelledby="chat-tab-official">
+                    <div id="loading-chat" class="empty-notice" style="margin-bottom:12px;">Memuat obrolan...</div>
+                    <div id="empty-chat" class="empty-notice" style="display:none; margin-bottom:12px;">Belum ada pesan chat. Jadilah yang pertama mengirim pesan!</div>
+                    <div id="chat-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+                    <div class="chat-composer" role="group" aria-label="Tulis pesan chat resmi">
+                        <input type="text" id="inputChatMessage" placeholder="Tulis pesan kamu..." aria-label="Tulis pesan kamu" onkeydown="if(event.key==='Enter' && !event.isComposing) sendChatMessage()">
+                        <button type="button" class="chat-send-button" onclick="sendChatMessage()" aria-label="Kirim pesan" title="Kirim pesan">➤</button>
+                    </div>
+                </section>
+
+                <section id="chat-panel-private" class="chat-main-panel" role="tabpanel" aria-labelledby="chat-tab-private" hidden>
+                    <div id="private-chat-friends-view">
+                        <div id="private-chat-friends-empty" class="empty-notice">Belum ada teman. Tambahkan teman terlebih dahulu melalui Profil.</div>
+                        <div id="private-chat-friends-list" class="private-chat-friends-list"></div>
+                    </div>
+                    <div id="private-chat-room" hidden>
+                        <div class="private-chat-room-heading">
+                            <button type="button" class="private-chat-back" onclick="backToPrivateChatFriends()" aria-label="Kembali ke daftar teman">‹</button>
+                            <strong id="private-chat-friend-name">Chat Pribadi</strong>
+                        </div>
+                        <div id="private-chat-loading" class="empty-notice" hidden>Memuat pesan...</div>
+                        <div id="private-chat-empty" class="empty-notice" hidden>Belum ada pesan. Mulai percakapan!</div>
+                        <div id="private-chat-messages" class="private-chat-messages" aria-live="polite"></div>
+                        <div class="chat-composer private-chat-composer" role="group" aria-label="Tulis pesan pribadi">
+                            <input type="text" id="inputPrivateChatMessage" placeholder="Tulis pesan pribadi..." aria-label="Tulis pesan pribadi" onkeydown="if(event.key==='Enter' && !event.isComposing) sendPrivateChatMessage()">
+                            <button type="button" class="chat-send-button" onclick="sendPrivateChatMessage()" aria-label="Kirim pesan pribadi" title="Kirim pesan">➤</button>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
 
@@ -482,14 +680,27 @@
         </div>
     </div>
 
+    <dialog id="homeEnterDialog" class="home-enter-dialog" aria-labelledby="homeEnterTitle" aria-describedby="homeEnterDescription">
+        <div class="home-enter-dialog-content">
+            <div class="home-enter-icon" aria-hidden="true">🏡</div>
+            <h2 id="homeEnterTitle">Masuk ke Rumah?</h2>
+            <p id="homeEnterDescription">Kamu akan memasuki Home Ruang Mabar.</p>
+            <div class="home-enter-actions">
+                <button type="button" class="home-enter-cancel" onclick="document.getElementById('homeEnterDialog').close()">Tidak</button>
+                <button type="button" class="home-enter-confirm" onclick="confirmEnterHome()">Iya</button>
+            </div>
+        </div>
+    </dialog>
+
     <!-- MODAL POPUP NOTIFIKASI TUNGGAL -->
     <div id="resultModalOverlay" class="result-modal-overlay">
         <div class="result-modal">
+            <button type="button" class="result-modal-close" onclick="closeResultPopup()" aria-label="Tutup pemberitahuan">×</button>
             <div id="resultModalIcon" class="result-modal-icon">✅</div>
             <div id="resultModalTitle" class="result-modal-title">Informasi</div>
             <div id="resultModalMessage" class="result-modal-message"></div>
             <div class="result-modal-actions">
-                <button class="result-ok" onclick="closeResultPopup()">OK</button>
+                <button class="result-ok" onclick="closeResultPopup()">Mengerti</button>
             </div>
         </div>
     </div>
@@ -554,6 +765,50 @@
             </section>
         </div>
         <div class="loan-faq-footer"><button type="button" class="btn-action" onclick="document.getElementById('playerLoanFaqDialog').close()">Mengerti</button></div>
+    </dialog>
+
+    <dialog id="personalizationFaqDialog" class="loan-faq-dialog" aria-labelledby="personalizationFaqTitle">
+        <div class="loan-faq-header"><h2 id="personalizationFaqTitle">❔ FAQ Personalisasi</h2><button type="button" class="loan-faq-close" onclick="document.getElementById('personalizationFaqDialog').close()" aria-label="Tutup FAQ">×</button></div>
+        <div class="loan-faq-content">
+            <section><h3>Apa itu Personalisasi?</h3><p>Personalisasi adalah tempat untuk mengatur tampilan dan informasi akun member kamu. Perubahan yang disimpan akan digunakan pada profil Ruang Mabar.</p></section>
+            <section><h3>Fungsi fitur-fitur yang ada</h3><ul>
+                <li><strong>Hiasan:</strong> mengatur gelar, hiasan nama, kotak nama, hiasan profil, hiasan detail profil, lencana, dan item yang ditampilkan di galeri.</li>
+                <li><strong>Edit Informasi:</strong> mengatur foto profil, nama member, bio, game kesukaan, serta mengganti sandi/PIN akun.</li>
+                <li><strong>Inventory:</strong> melihat koleksi item yang sudah dimiliki akun.</li>
+            </ul></section>
+            <section><h3>Gimana cara dapetin Hiasan?</h3><p>Hiasan bisa didapatkan dengan membeli item yang tersedia di Shop Resmi menggunakan Diamond, atau membeli hiasan yang dijual member lain melalui Marketplace. Beberapa hiasan juga dapat tersedia sebagai hadiah event atau program khusus Ruang Mabar.</p></section>
+            <section><h3>Apa itu masa berlaku (Trial)?</h3><p>Masa berlaku adalah batas waktu penggunaan item. Item Trial hanya bisa digunakan selama durasi yang tercantum. Jika waktunya habis, item akan otomatis dilepas dari profil dan dihapus dari koleksi aktif. Item permanen tidak memiliki batas waktu. Jika durasi item yang sama ditambahkan lagi saat masih aktif, waktunya akan diperpanjang.</p></section>
+        </div>
+        <div class="loan-faq-footer"><button type="button" class="btn-action" onclick="document.getElementById('personalizationFaqDialog').close()">Mengerti</button></div>
+    </dialog>
+
+    <dialog id="bankLoanFaqDialog" class="loan-faq-dialog" aria-labelledby="bankLoanFaqTitle">
+        <div class="loan-faq-header"><h2 id="bankLoanFaqTitle">❔ FAQ Pinjaman Bank Resmi</h2><button type="button" class="loan-faq-close" onclick="document.getElementById('bankLoanFaqDialog').close()" aria-label="Tutup FAQ">×</button></div>
+        <div class="loan-faq-content">
+            <section><h3>Apa itu Pinjaman Bank?</h3><p>Pinjaman Bank adalah fasilitas pinjaman Diamond resmi dari Ruang Mabar. Kamu dapat memilih penawaran yang disediakan admin, lalu Diamond pinjaman akan langsung ditambahkan ke saldo akun setelah pengajuan berhasil.</p></section>
+            <section><h3>Syarat Meminjam di bank</h3><ul>
+                <li>Harus login menggunakan akun member.</li><li>Akun tidak boleh sedang memiliki pinjaman aktif, baik dari Bank Resmi maupun pinjaman antar-player.</li><li>Pilih penawaran yang masih tersedia dan periksa nominal, bunga, serta total pelunasannya sebelum menyetujui.</li>
+            </ul></section>
+            <section><h3>Sistem Pinjaman Bank</h3><ul>
+                <li>Nominal pinjaman langsung masuk ke saldo Diamond setelah pengajuan berhasil.</li><li>Total pelunasan dihitung dari nominal pinjaman ditambah bunga sesuai penawaran.</li><li>Pembayaran dapat dilakukan secara bertahap. Hanya akun peminjam yang dapat membayar cicilan.</li><li>Pinjaman Bank tidak memiliki tenggang waktu atau tanggal jatuh tempo. Status pinjaman tetap aktif sampai seluruh totalnya lunas.</li><li>Catatan pinjaman yang sudah lunas akan dihapus setelah 1 hari.</li>
+            </ul></section>
+            <section><h3>Keuntungan Meminjam di bank</h3><ul><li>Mendapatkan tambahan Diamond langsung ke saldo akun.</li><li>Bisa memilih nominal dan bunga dari penawaran yang tersedia.</li><li>Bisa membayar secara bertahap tanpa tenggang waktu tetap.</li></ul><p class="faq-note">Ingat, pinjaman tetap harus dilunasi sesuai total yang tertera. Pastikan kamu memahami bunga dan kemampuan membayar sebelum mengajukan.</p></section>
+        </div>
+        <div class="loan-faq-footer"><button type="button" class="btn-action" onclick="document.getElementById('bankLoanFaqDialog').close()">Mengerti</button></div>
+    </dialog>
+
+    <dialog id="officialShopFaqDialog" class="loan-faq-dialog" aria-labelledby="officialShopFaqTitle">
+        <div class="loan-faq-header"><h2 id="officialShopFaqTitle">❔ FAQ Shop Resmi</h2><button type="button" class="loan-faq-close" onclick="document.getElementById('officialShopFaqDialog').close()" aria-label="Tutup FAQ">×</button></div>
+        <div class="loan-faq-content">
+            <section><h3>Apa itu Shop Resmi?</h3><p>Shop Resmi adalah toko item yang disediakan dan dikelola oleh Ruang Mabar. Item di sini berasal dari katalog resmi, bukan penawaran jual dari member lain.</p></section>
+            <section><h3>Sistem Shop Resmi</h3><ul>
+                <li>Pilih kategori untuk melihat item yang tersedia, seperti Hiasan Nama, Kotak Nama, Hiasan Profil, Hiasan Detail Profil, Gamepass, dan Item.</li><li>Setiap item memiliki harga Diamond dan informasi manfaat atau keterangannya.</li><li>Login diperlukan untuk melakukan pembelian. Setelah pembelian berhasil, item atau manfaatnya akan ditambahkan ke akun sesuai jenis item.</li><li>Katalog dan ketersediaan item diatur oleh admin, jadi pilihan item dapat berubah sewaktu-waktu.</li>
+            </ul></section>
+            <section><h3>Masa berlaku item di Shop Resmi</h3><ul>
+                <li><strong>Permanen:</strong> tidak memiliki batas waktu penggunaan.</li><li><strong>Trial / berdurasi:</strong> hanya berlaku selama jumlah hari yang tercantum pada kartu item.</li><li>Jika item berdurasi yang sama dibeli lagi ketika masa aktifnya belum habis, durasinya akan ditambahkan dari sisa waktu yang masih berjalan.</li><li>Jika masa berlaku habis, item akan otomatis dilepas dari profil dan tidak lagi tersedia sebagai item aktif.</li>
+            </ul></section>
+        </div>
+        <div class="loan-faq-footer"><button type="button" class="btn-action" onclick="document.getElementById('officialShopFaqDialog').close()">Mengerti</button></div>
     </dialog>
 
     <!-- MODAL PONDASI PINJAMAN -->
@@ -649,7 +904,7 @@
     <div id="sellItemModal" class="modal-overlay">
         <div class="modal-content" style="max-width: 420px;">
             <div class="modal-header sell-modal-header">
-                <h2>🏷 Penjualan Hiasan</h2>
+                <h2>🏷 Penjualan Item</h2>
                 <div class="sell-modal-header-actions">
                     <button type="button" class="marketplace-faq-button" onclick="openMarketplaceSellFaq()" aria-label="FAQ Jual Marketplace" title="FAQ Jual Marketplace">?</button>
                     <button class="btn-close" onclick="closeModal('sellItemModal')" aria-label="Tutup">&times;</button>
@@ -657,7 +912,7 @@
             </div>
             <div class="modal-body">
                 <div class="form-group">
-                    <label>Pilih Hiasan dari Koleksi Kamu:</label>
+                    <label>Pilih item dari koleksi kamu:</label>
                     <select id="inputMarketSellItemSelect" onchange="updateSellItemMaxStock()"></select>
                 </div>
                 <div class="form-group">
@@ -688,7 +943,7 @@
             <div class="modal-body marketplace-sell-faq-body">
                 <section class="marketplace-faq-section">
                     <h3>Apa itu fitur Jual Marketplace?</h3>
-                    <p>Fitur ini memungkinkan kamu menawarkan item hiasan yang kamu miliki kepada member lain. Kamu bisa menentukan harga dalam Diamond dan jumlah stok yang ingin dijual. Jika ada member yang membeli, item akan dikirim ke pembeli dan Diamond hasil penjualan masuk ke saldo penjual.</p>
+                    <p>Fitur ini memungkinkan kamu menawarkan item koleksi yang kamu miliki kepada member lain. Kamu bisa menentukan harga dalam Diamond dan jumlah stok yang ingin dijual. Jika ada member yang membeli, item akan dikirim ke pembeli dan Diamond hasil penjualan masuk ke saldo penjual.</p>
                 </section>
                 <section class="marketplace-faq-section">
                     <h3>Syarat Menjual ke Marketplace</h3>
@@ -700,11 +955,12 @@
                 </section>
                 <section class="marketplace-faq-section">
                     <h3>Item yang Bisa Dijual</h3>
-                    <p>Saat ini, Marketplace menerima tiga kategori item hiasan berikut:</p>
+                    <p>Saat ini, Marketplace menerima empat kategori item berikut:</p>
                     <ul>
                         <li><strong>Hiasan Nama</strong></li>
                         <li><strong>Hiasan Profil</strong></li>
                         <li><strong>Hiasan Detail Profil</strong></li>
+                        <li><strong>Kotak Nama</strong></li>
                     </ul>
                     <p class="marketplace-faq-note">Item VIP dan VIP Plus, termasuk hiasan khusus VIP, tidak dapat dijual di Marketplace.</p>
                 </section>
@@ -802,7 +1058,8 @@
                         <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-3" aria-controls="admin-category-panel-3" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(2)"><span class="admin-category-number">3</span><span>👤 Member & Pengumuman</span></button>
                         <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-4" aria-controls="admin-category-panel-4" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(3)"><span class="admin-category-number">4</span><span>🎁 Redeem & Event</span></button>
                         <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-5" aria-controls="admin-category-panel-5" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(4)"><span class="admin-category-number">5</span><span>🛒 Shop Resmi</span></button>
-                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-6" aria-controls="admin-category-panel-6" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(5)"><span class="admin-category-number">6</span><span>🗑️ Area Hapus</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-6" aria-controls="admin-category-panel-6" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(5)"><span class="admin-category-number">6</span><span>🏗️ Toko Bangunan</span></button>
+                        <button type="button" class="admin-category-tab" role="tab" id="admin-category-tab-7" aria-controls="admin-category-panel-7" aria-selected="false" tabindex="-1" onclick="switchAdminCategory(6)"><span class="admin-category-number">7</span><span>🗑️ Area Hapus</span></button>
                     </nav>
                     <div class="admin-category-stage" id="adminCategoryStage">
                         <section class="admin-category-panel is-active" role="tabpanel" id="admin-category-panel-1" aria-labelledby="admin-category-tab-1"><div class="admin-category-heading"><h3>📅 Absen & Arcade</h3><p>Absen member dan tautkan permainan Arcade.</p></div>                    <div style="background: #eff6ff; padding: 14px; border-radius: 10px; border: 1px solid #3b82f6; margin-bottom: 20px;">
@@ -976,10 +1233,10 @@
                     <div class="admin-inline-delete admin-code-delete-inline"><h5>🎁 Hapus Kode Redeem:</h5><div style="background:#f8fafc;padding:14px;border-radius:12px;border:1px solid #cbd5e1;margin-bottom:20px;"><h4 style="margin-bottom:8px;color:#0f172a;">📋 Kode Redeem Aktif</h4><p style="font-size:.78rem;color:#64748b;margin-bottom:10px;">Kode yang sudah dibuat muncul di sini dan bisa dihapus kapan saja.</p><div id="admin-code-delete-list"></div></div></div>
                     </div>
 <div style="background:#f5f3ff;border:1px solid #c4b5fd;border-radius:12px;padding:13px;margin:0 0 16px;">
-                        <h4 style="color:#5b21b6;margin-bottom:6px;">🎉 Sistem Event Season</h4>
-                        <p style="font-size:.82rem;color:#4c1d95;margin-bottom:10px;">Event berlangsung 14 hari sejak diaktifkan. Setelah berakhir, kategori Event terkunci sampai sistem event dihapus.</p>
-                        <button type="button" class="btn-action" onclick="adminStartSeasonEvent()" style="background:#7c3aed;margin-bottom:8px;">🚀 Aktifkan Event 14 Hari</button>
-                        <div class="admin-inline-delete admin-event-delete-inline"><h5>🗑️ Hapus Sistem Event Season:</h5><button type="button" class="btn-action" onclick="adminDeleteSeasonEvent()" style="background:#dc2626;margin-bottom:16px;">🗑️ Hapus Sistem Event</button></div>
+                        <h4 style="color:#5b21b6;margin-bottom:6px;">🎄 Sistem Event Natal</h4>
+                        <p style="font-size:.82rem;color:#4c1d95;margin-bottom:10px;">Event Natal berlangsung 14 hari sejak diaktifkan. Setelah berakhir, kategori Event terkunci sampai sistem event dihapus.</p>
+                        <button type="button" class="btn-action" onclick="adminStartSeasonEvent()" style="background:#7c3aed;margin-bottom:8px;">🎄 Aktifkan Event Natal 14 Hari</button>
+                        <div class="admin-inline-delete admin-event-delete-inline"><h5>🗑️ Hapus Sistem Event Natal:</h5><button type="button" class="btn-action" onclick="adminDeleteSeasonEvent()" style="background:#dc2626;margin-bottom:16px;">🗑️ Hapus Sistem Event</button></div>
                         
                     </div>
                     
@@ -1040,6 +1297,19 @@
                         </select>
                     </div>
 
+                    <div class="form-group">
+                        <label for="adminShopDiskon">Diskon:</label>
+                        <select id="adminShopDiskon">
+                            <option value="0">Tidak ada diskon</option>
+                            <option value="5">5%</option><option value="10">10%</option><option value="15">15%</option>
+                            <option value="20">20%</option><option value="25">25%</option><option value="30">30%</option>
+                            <option value="35">35%</option><option value="40">40%</option><option value="45">45%</option>
+                            <option value="50">50%</option><option value="55">55%</option><option value="60">60%</option>
+                            <option value="65">65%</option><option value="70">70%</option><option value="75">75%</option>
+                            <option value="80">80%</option><option value="85">85%</option><option value="90">90%</option>
+                            <option value="95">95%</option><option value="100">100%</option>
+                        </select>
+                    </div>
                     <div style="display: flex; gap: 10px;">
                         <div class="form-group" style="flex:1;">
                             <label>Harga (💎):</label>
@@ -1058,7 +1328,18 @@
                     </div>
 
 </section>
-                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-6" aria-labelledby="admin-category-tab-6" hidden><div class="admin-category-heading"><h3>🗑️ Area Hapus</h3><p>Kelola penghapusan data yang tersedia.</p></div>                    <hr style="margin:20px 0;border:none;border-top:1px solid #cbd5e1;">
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-6" aria-labelledby="admin-category-tab-6" hidden>
+                            <div class="admin-category-heading"><h3>🏗️ Toko Bangunan</h3><p>Tambah, edit, dan hapus item yang tersedia di Toko Bangunan. Data toko ini terpisah dari Shop Resmi.</p></div>
+                            <input type="hidden" id="adminBuildingShopEditKey" value="">
+                            <div class="form-group"><label for="adminBuildingShopCategory">Kategori Item:</label><select id="adminBuildingShopCategory"><option value="tanah">Tanah</option><option value="lantai">Lantai</option><option value="furniture">Furniture</option></select></div>
+                            <div class="form-group"><label for="adminBuildingShopName">Nama Item:</label><input type="text" id="adminBuildingShopName" maxlength="60" placeholder="Contoh: Tool Tanah"></div>
+                            <div class="form-group"><label for="adminBuildingShopDescription">Deskripsi:</label><textarea id="adminBuildingShopDescription" rows="2" maxlength="180" placeholder="Keterangan item Toko Bangunan"></textarea></div>
+                            <div style="display:flex;gap:10px;"><div class="form-group" style="flex:1;"><label for="adminBuildingShopPrice">Harga (💎):</label><input type="number" id="adminBuildingShopPrice" min="0" value="0"></div><div class="form-group" style="flex:1;"><label for="adminBuildingShopStock">Stok:</label><input type="number" id="adminBuildingShopStock" min="0" value="0"></div></div>
+                            <button type="button" id="adminBuildingShopSubmit" class="btn-action" onclick="adminSaveBuildingShopItem()">🏗️ Tambah Item</button>
+                            <button type="button" id="adminBuildingShopCancel" class="btn-action" style="display:none;background:#64748b;margin-top:8px;" onclick="adminCancelBuildingShopEdit()">Batal Edit</button>
+                            <div class="admin-building-shop-list-wrap"><h4>📋 Item Toko Bangunan</h4><p class="admin-building-shop-note">Kategori Furniture dibatasi maksimal 2 item aktif.</p><div id="admin-building-shop-list">Memuat item...</div></div>
+                        </section>
+                        <section class="admin-category-panel" role="tabpanel" id="admin-category-panel-7" aria-labelledby="admin-category-tab-7" hidden><div class="admin-category-heading"><h3>🗑️ Area Hapus</h3><p>Kelola penghapusan data yang tersedia.</p></div>                    <hr style="margin:20px 0;border:none;border-top:1px solid #cbd5e1;">
                     <div style="background:#fff7ed;padding:14px;border-radius:12px;border:1px solid #fb923c;margin-top:20px;">
                         <h4 style="margin-bottom:12px;color:#c2410c;">🗑️ Zona Hapus — Member & Chat</h4>
                         <p style="font-size:.78rem;color:#9a3412;margin-bottom:14px;">Penghapusan member dan chat.</p>
@@ -1079,6 +1360,7 @@
     </div>
 
     <script src="00-core-and-shared-state.js"></script>
+<script src="Home-Decor.js"></script>
 <script src="01-member-and-loan-system.js"></script>
 <script src="02-admin-auth.js"></script>
 <script src="03-quest-system.js"></script>
@@ -1088,8 +1370,7 @@
 <script src="07-shop.js"></script>
 <script src="08-marketplace.js"></script>
 <script src="09-chat.js"></script>
-<script src="10-lucky-wheel.js"></script>
-<script src="11-super-wheel.js"></script>
+<script src="Lucky-Royale.js"></script>
 <script src="12-admin-tools.js"></script>
 <script src="13-season-event.js"></script>
 <script src="14-visual-effects.js"></script>

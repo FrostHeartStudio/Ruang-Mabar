@@ -280,10 +280,97 @@ body {
 .leaderboard-footnote { color:#64748b; font-size:.75rem; line-height:1.5; margin:14px 0 0; }
 @media(max-width:480px){.leaderboard-row{grid-template-columns:32px minmax(0,1fr) auto;padding:10px 8px;gap:7px}.leaderboard-player-value{font-size:.82rem}.leaderboard-category-btn{flex:1;padding:9px 6px;font-size:.82rem}}
 
-        #season-event-game-tab,#season-event-shop-tab { flex:1; }
         #season-event-main .btn-action:disabled { opacity:.55; cursor:not-allowed; }
         #season-event-shop-items .shop-item { box-sizing:border-box; width:100%; }
-        @media(max-width:480px){#season-game-arena{height:260px!important;min-height:220px!important}#season-event-main .card-box{padding:12px}}
+        #season-event-main .christmas-event-header { margin-bottom:14px; border-color:#93c5fd; background:linear-gradient(135deg,#eff6ff,#f0f9ff 55%,#fff); }
+        #season-event-main .christmas-event-header h3 { margin:0 0 5px; color:#1e3a8a; }
+        #season-event-main .christmas-event-header p { margin:0; color:#475569; font-size:.84rem; line-height:1.5; }
+        #season-event-main .christmas-event-description { margin-top:8px!important; color:#1e40af!important; }
+        #season-event-main .christmas-event-tabs { display:flex; gap:8px; margin-bottom:14px; }
+        #season-event-game-tab,#season-event-shop-tab,#season-event-wheel-tab { flex:1; min-width:0; }
+        #season-event-main .christmas-wheel-card { padding:16px; border:1px solid #bfdbfe; background:linear-gradient(145deg,#eff6ff,#fff 62%,#f0fdf4); }
+        #season-event-main .christmas-wheel-card h3 { margin:0 0 6px; color:#1e3a8a; text-align:center; }
+        #season-event-main .christmas-wheel-description { margin:0 auto 14px; max-width:520px; color:#475569; font-size:.84rem; line-height:1.5; text-align:center; }
+        #season-event-main .christmas-wheel-layout { display:grid; grid-template-columns:minmax(220px,.9fr) minmax(230px,1.1fr); align-items:center; gap:20px; }
+        #season-event-main .christmas-wheel-stage { position:relative; display:grid; place-items:center; min-width:0; padding:12px 0; }
+        #season-event-main .christmas-wheel-pointer { position:absolute; z-index:2; top:0; left:50%; transform:translateX(-50%); color:#b91c1c; font-size:30px; line-height:1; text-shadow:0 2px 3px #fff; }
+        #season-event-main .christmas-wheel-disc { position:relative; width:min(100%,290px); aspect-ratio:1; border:8px solid #fef3c7; border-radius:50%; background:conic-gradient(from 0deg,#fbbf24 0deg 90deg,#38bdf8 90deg 180deg,#34d399 180deg 270deg,#c084fc 270deg 360deg); box-shadow:0 0 0 4px #1e3a8a,0 8px 22px #0f172a30,inset 0 0 0 2px #fff; will-change:transform; }
+        #season-event-main .christmas-wheel-disc::before { content:""; position:absolute; inset:12%; border:2px dashed #ffffffb8; border-radius:50%; pointer-events:none; }
+        #season-event-main .christmas-wheel-label { position:absolute; z-index:1; display:grid; place-items:center; width:40%; min-height:34px; padding:3px; transform:translate(-50%,-50%); color:#fff; font-size:clamp(10px,2.8vw,13px); font-weight:800; line-height:1.15; text-align:center; text-shadow:0 1px 3px #172554,0 0 5px #172554; }
+        #season-event-main .christmas-wheel-label-box { left:72%; top:28%; transform:translate(-50%,-50%) rotate(-45deg); }
+        #season-event-main .christmas-wheel-label-name { left:72%; top:72%; transform:translate(-50%,-50%) rotate(45deg); }
+        #season-event-main .christmas-wheel-label-profile { left:28%; top:72%; transform:translate(-50%,-50%) rotate(-45deg); }
+        #season-event-main .christmas-wheel-label-detail { left:28%; top:28%; transform:translate(-50%,-50%) rotate(45deg); }
+        #season-event-main .christmas-wheel-center { position:absolute; inset:50% auto auto 50%; display:grid; place-items:center; width:64px; height:64px; transform:translate(-50%,-50%); border:4px solid #fef3c7; border-radius:50%; background:linear-gradient(145deg,#1d4ed8,#0f766e); box-shadow:0 2px 10px #0f172a44; font-size:30px; }
+        #season-event-main .christmas-wheel-details { display:flex; flex-direction:column; gap:12px; min-width:0; }
+        #season-event-main .christmas-wheel-prizes { display:grid; gap:7px; }
+        #season-event-main .christmas-wheel-prizes>div { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 10px; border:1px solid #dbeafe; border-radius:9px; background:#ffffffd9; color:#334155; font-size:.78rem; }
+        #season-event-main .christmas-wheel-prizes strong { color:#1d4ed8; white-space:nowrap; }
+        #season-event-main .christmas-wheel-pity { display:grid; gap:6px; padding:10px; border:1px solid #fde68a; border-radius:10px; background:#fffbeb; color:#78350f; font-size:.78rem; }
+        #season-event-main .christmas-wheel-pity strong { color:#92400e; }
+        #season-event-main .christmas-wheel-spin-button { width:100%; min-height:46px; background:linear-gradient(135deg,#2563eb,#1d4ed8)!important; }
+        #season-event-main .christmas-wheel-spin-button:disabled { opacity:.55; cursor:not-allowed; }
+        #season-event-main .christmas-wheel-result { min-height:38px; margin:0; padding:9px; border-radius:9px; background:#eff6ff; color:#1e3a8a; font-size:.8rem; font-weight:700; line-height:1.45; text-align:center; }
+        @media(max-width:600px) {
+            #season-event-main .christmas-wheel-layout { grid-template-columns:1fr; gap:10px; }
+            #season-event-main .christmas-wheel-disc { width:min(78vw,270px); }
+            #season-event-main .christmas-wheel-details { gap:9px; }
+        }
+        #season-event-main .christmas-game-card { margin-bottom:14px; padding:14px; border-color:#bfdbfe; }
+        #season-event-main .christmas-game-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+        #season-event-main .christmas-game-heading h3 { margin:0; color:#1e3a8a; }
+        #season-event-main .christmas-game-heading p { margin:5px 0 0; color:#64748b; font-size:.82rem; line-height:1.5; }
+        #season-event-main .christmas-game-stats { display:flex; gap:7px; flex-wrap:wrap; }
+        #season-event-main .christmas-game-stats span { padding:7px 9px; border:1px solid #dbeafe; border-radius:9px; background:#f8fbff; color:#334155; font-size:.76rem; white-space:nowrap; }
+        #season-event-main .christmas-game-stats strong { color:#1d4ed8; }
+        #season-event-main .christmas-game-arena { position:relative; width:100%; height:clamp(245px,48vw,390px); overflow:hidden; border:1px solid #93c5fd; border-radius:13px; background:#102b50; }
+        #season-event-main #season-game-canvas { display:block; width:100%; height:100%; }
+        #season-event-main .christmas-game-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(8,23,47,.72); color:#fff; text-align:center; font-size:.98rem; font-weight:800; line-height:1.6; }
+        #season-event-main .christmas-game-controls { display:grid; grid-template-columns:minmax(125px,1fr) minmax(180px,1fr); align-items:start; gap:16px; margin-top:14px; }
+        #season-event-main .christmas-game-left-controls { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; }
+        #season-event-main .christmas-joystick-wrap { display:flex; align-items:center; justify-content:center; }
+        #season-event-main .christmas-joystick { position:relative; width:112px; height:112px; border:2px solid #38bdf8; border-radius:50%; background:radial-gradient(circle,#f0f9ff,#bae6fd 72%,#7dd3fc); box-shadow:inset 0 2px 9px #1e40af20,0 3px 12px #0f172a22; touch-action:none; user-select:none; -webkit-user-select:none; }
+        #season-event-main .christmas-joystick-knob { position:absolute; top:50%; left:50%; width:43px; height:43px; border:2px solid #fff; border-radius:50%; background:linear-gradient(145deg,#38bdf8,#1d4ed8); box-shadow:0 2px 8px #1e3a8a66; transform:translate(-50%,-50%); pointer-events:none; }
+        #season-event-main .christmas-game-actions { display:flex; flex-direction:column; align-items:stretch; gap:10px; min-width:0; }
+        #season-event-main .christmas-game-actions .btn-action { width:100%; min-height:44px; }
+        #season-event-main .christmas-game-controls > #season-game-start { grid-column:1 / -1; width:100%; min-height:46px; }
+        #season-event-main .christmas-howto-button { background:linear-gradient(135deg,#0e7490,#2563eb)!important; }
+        #season-event-main .christmas-game-wallet { color:#334155; font-size:.82rem; text-align:left; line-height:1.45; }
+        #season-event-main .christmas-howto-modal { z-index:2400; }
+        #season-event-main .christmas-howto-modal-content { width:min(100%,440px); max-height:min(82dvh,560px); border:1px solid #93c5fd; }
+        #season-event-main .christmas-howto-modal-content .modal-header { background:linear-gradient(135deg,#eff6ff,#f0f9ff); }
+        #season-event-main .christmas-howto-modal-content .modal-header h2 { color:#1e3a8a; font-size:1.05rem; }
+        #season-event-main .christmas-howto-modal-body { padding:14px; background:linear-gradient(145deg,#f0f9ff,#fff); color:#164e63; }
+        #season-event-main .christmas-howto-modal-body>strong { display:block; margin-bottom:6px; color:#1e3a8a; }
+        #season-event-main .christmas-howto-modal-body p { margin:0 0 9px; color:#475569; font-size:.82rem; line-height:1.5; }
+        #season-event-main .christmas-howto-item { display:flex; align-items:center; gap:9px; padding:8px; margin-top:7px; border-radius:9px; }
+        #season-event-main .christmas-howto-item>span { min-width:65px; font-size:1.25rem; text-align:center; }
+        #season-event-main .christmas-howto-item strong,#season-event-main .christmas-howto-item small { display:block; }
+        #season-event-main .christmas-howto-item strong { font-size:.8rem; }
+        #season-event-main .christmas-howto-item small { margin-top:2px; color:#475569; font-size:.7rem; line-height:1.4; }
+        #season-event-main .christmas-howto-collect { background:#fef9c3; border:1px solid #facc15; }
+        #season-event-main .christmas-howto-avoid { background:#fee2e2; border:1px solid #f87171; }
+        #season-event-main .christmas-howto-note { margin:9px 0 0!important; }
+        #season-event-main .christmas-event-wallet { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; border-color:#bfdbfe; color:#1e3a8a; }
+        #season-event-main .christmas-event-wallet strong:last-child { color:#1d4ed8; font-size:1.2rem; }
+        @media(max-width:560px) {
+            #season-event-main .christmas-game-arena { height:270px; }
+            #season-event-main .christmas-game-controls { grid-template-columns:minmax(112px,.9fr) minmax(150px,1.1fr); align-items:start; gap:10px; }
+            #season-event-main .christmas-joystick { width:100px; height:100px; }
+            #season-event-main .christmas-game-actions .btn-action { min-width:0; width:100%; }
+            #season-event-main .christmas-game-wallet { text-align:left; font-size:.74rem; }
+            #season-event-main .christmas-howto-modal { padding:12px; }
+            #season-event-main .christmas-howto-modal-body { padding:12px; }
+            #season-event-main .christmas-howto-item { gap:5px; padding:6px; }
+            #season-event-main .christmas-howto-item>span { min-width:48px; font-size:1.05rem; }
+        }
+        @media(max-width:380px) {
+            #season-event-main .christmas-game-stats { width:100%; }
+            #season-event-main .christmas-game-stats span { flex:1; text-align:center; }
+            #season-event-main .christmas-game-controls { grid-template-columns:minmax(105px,.85fr) minmax(135px,1.15fr); gap:8px; }
+            #season-event-main .christmas-game-wallet { font-size:.7rem; }
+        }
+        @media(prefers-reduced-motion:reduce) { #season-event-main * { scroll-behavior:auto; } }
 
 /* Partikel baru yang lebih tenang: pola berbeda, jarang, tanpa efek zoom. */
 .profile-detail-frost::before {
@@ -595,6 +682,11 @@ body {
 .shop-official-category-card.category-detail { --category-bg:#ecfeff; --category-border:#a5f3fc; --category-text:#0e7490; --category-icon-bg:#cffafe; }
 .shop-official-category-card.category-gamepass { --category-bg:#fffbeb; --category-border:#fde68a; --category-text:#92400e; --category-icon-bg:#fef3c7; }
 .shop-official-category-card.category-item { --category-bg:#f0fdf4; --category-border:#bbf7d0; --category-text:#166534; --category-icon-bg:#dcfce7; }
+.shop-official-category-card.category-discount { --category-bg:linear-gradient(135deg,#fff7ed 0%,#ffedd5 55%,#fef3c7 100%); --category-border:#fdba74; --category-text:#9a3412; --category-icon-bg:#fed7aa; box-shadow:0 3px 10px rgba(194,65,12,.08); }
+.shop-official-category-card.category-discount:hover { box-shadow:0 6px 16px rgba(194,65,12,.14); }
+.shop-official-category-card.category-land { --category-bg:#f7f3ed; --category-border:#d6c3a5; --category-text:#725333; --category-icon-bg:#eadcc8; }
+.shop-official-category-card.category-floor { --category-bg:#eff6ff; --category-border:#bfdbfe; --category-text:#1d4ed8; --category-icon-bg:#dbeafe; }
+.shop-official-category-card.category-furniture { --category-bg:#f0fdf4; --category-border:#bbf7d0; --category-text:#166534; --category-icon-bg:#dcfce7; }
 
 /* Tombol X tipis, tanpa kotak dan tanpa ketebalan berlebihan. */
 .shop-heading-back { color:#64748b !important; font-weight:400 !important; font-size:1.75rem !important; filter:drop-shadow(0 1px 2px rgba(255,255,255,.85)) !important; }
@@ -860,15 +952,20 @@ body {
 
 
 /* PRM Pinjaman Player FAQ: compact header control and native modal dialog. */
-#tab-pinjaman .loan-faq-button {
+#tab-pinjaman .loan-faq-button,
+#tab-shop .loan-faq-button,
+#tab-personal .loan-faq-button {
   display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px;
-  padding:0; border:1px solid rgba(191,219,254,.45); border-radius:9px;
+  padding:0; border:1px solid rgba(191,219,254,.45); border-radius:50%;
   color:#dbeafe; background:rgba(255,255,255,.12); font-size:1rem; font-weight:800;
   cursor:pointer; transition:background .16s ease, transform .16s ease;
 }
-#tab-pinjaman .loan-faq-button:hover { background:rgba(255,255,255,.22); }
-#tab-pinjaman .loan-faq-button:active { transform:scale(.96); }
-#tab-pinjaman .loan-faq-button:focus-visible { outline:3px solid #bae6fd; outline-offset:2px; }
+#tab-pinjaman .loan-faq-button:hover,
+#tab-shop .loan-faq-button:hover { background:rgba(255,255,255,.22); }
+#tab-personal .loan-faq-button { color:#1d4ed8; border-color:#bfdbfe; background:#eff6ff; }
+#tab-personal .loan-faq-button:hover { background:#dbeafe; }
+.loan-faq-button:active { transform:scale(.96); }
+.loan-faq-button:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
 .loan-faq-dialog {
   width:min(560px, calc(100% - 28px)); max-width:560px; max-height:min(82vh, 760px);
   margin:auto; padding:0; border:1px solid #cbdcf3; border-radius:16px;
@@ -883,11 +980,16 @@ body {
 .loan-faq-content h3 { margin:0 0 7px; color:#1d4ed8; font-size:.9rem; line-height:1.35; }
 .loan-faq-content p, .loan-faq-content li { color:#475569; font-size:.8rem; line-height:1.6; }
 .loan-faq-content p { margin:0; }
+.loan-faq-content .faq-note { margin-top:9px; color:#64748b; font-size:.78rem; }
 .loan-faq-content ul { margin:0; padding-left:19px; }
 .loan-faq-content li + li { margin-top:5px; }
 .loan-faq-footer { padding:10px 17px 15px; border-top:1px solid #e2e8f0; background:#f8fafc; }
 .loan-faq-footer .btn-action { width:100%; min-height:40px; margin:0; }
-@media (prefers-reduced-motion:reduce) { #tab-pinjaman .loan-faq-button { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .loan-faq-button { transition:none; } }
+.personal-faq-actions { display:flex; justify-content:flex-end; margin:-2px 0 10px; }
+.personal-login-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.personal-login-heading .loan-faq-button{flex:0 0 34px;}
+#tab-shop .shop-heading-actions { display:flex; align-items:center; gap:8px; }
 
 #tab-pinjaman .loan-player-heading h2 { max-width:calc(100% - 170px); }
 @media (max-width:600px) { #tab-pinjaman .loan-player-heading h2 { max-width:calc(100% - 160px); } }
@@ -901,7 +1003,7 @@ body {
 #playerLoanEditorModal .loan-editor-header-actions { display:flex; flex:0 0 auto; align-items:center; gap:5px; }
 #playerLoanEditorModal .loan-faq-button {
   display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; padding:0;
-  border:1px solid #bfdbfe; border-radius:9px; color:#1d4ed8; background:#eff6ff;
+  border:1px solid #bfdbfe; border-radius:50%; color:#1d4ed8; background:#eff6ff;
   font:inherit; font-size:1rem; font-weight:850; cursor:pointer;
 }
 #playerLoanEditorModal .loan-faq-button:hover { border-color:#93c5fd; background:#dbeafe; }
@@ -1452,4 +1554,218 @@ body {
 #chat-list .decor-halloween-haunted .chat-message-text,
 #chat-list .decor-admin-ruang-mabar .chat-message-text {
   color:#fff!important; -webkit-text-fill-color:#fff!important;
+}
+
+
+/* Toko Bangunan: kategori menggunakan pola halaman kategori Shop Resmi. */
+.shop-category-building { border-color:#a3e635; background:linear-gradient(125deg,#365314,#166534 72%,#14532d); }
+.shop-category-building:focus-visible { outline:3px solid #bef264; outline-offset:3px; }
+.shop-building-heading { border-color:#4d7c0f; background:linear-gradient(125deg,#1a2e05,#365314 72%,#166534); }
+.building-shop-description { margin:7px 0 0; color:#64748b; font-size:.78rem; line-height:1.45; overflow-wrap:anywhere; }
+.building-shop-item-card .shop-card-footer { align-items:center; }
+.building-shop-item-card .btn-buy:disabled { opacity:.55; cursor:not-allowed; }
+.admin-building-shop-list-wrap { margin-top:16px; padding:12px; border:1px solid #cbd5e1; border-radius:12px; background:#f8fafc; }
+.admin-building-shop-list-wrap h4 { margin:0 0 6px; color:#0f172a; }
+.admin-building-shop-note { margin:0 0 10px; color:#64748b; font-size:.76rem; }
+.admin-building-shop-actions { display:flex; align-items:center; gap:6px; }
+.admin-building-shop-actions .btn-action { width:auto; margin:0; padding:7px 9px; white-space:nowrap; }
+@media (max-width:480px) {
+  .admin-building-shop-actions { flex-direction:column; align-items:stretch; }
+  .admin-building-shop-actions .btn-action { width:100%; }
+}
+
+
+
+/* Kotak Masuk dan sistem pertemanan */
+.inbox-trigger{position:relative;}
+.inbox-unread-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff;}
+.inbox-unread-dot[hidden]{display:none!important;}
+.inbox-trigger .inbox-unread-dot{position:absolute;top:5px;right:5px;}
+.inbox-tabs{display:flex;gap:8px;padding:6px;margin-bottom:14px;border:1px solid #dbe3ed;border-radius:14px;background:#f1f5f9;overflow-x:auto;}
+.inbox-tab{position:relative;flex:1 0 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:#475569;font-weight:700;font-size:.86rem;white-space:nowrap;cursor:pointer;}
+.inbox-tab.active{color:#1d4ed8;background:#fff;border-color:#bfdbfe;box-shadow:0 2px 8px rgba(37,99,235,.10);}
+.inbox-tab .inbox-unread-dot{flex:0 0 8px;width:8px;height:8px;box-shadow:none;}
+.inbox-panel[hidden]{display:none!important;}
+.inbox-panel{min-width:0;}
+.friend-request-card,.personal-friend-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin-bottom:10px;border:1px solid #dbe3ed;border-radius:12px;background:#fff;}
+.friend-request-name,.personal-friend-name{min-width:0;color:#0f172a;font-weight:700;overflow-wrap:anywhere;}
+.friend-request-actions,.personal-friend-actions{display:flex;gap:7px;flex:0 0 auto;}
+.friend-request-actions button,.personal-friend-actions button{padding:7px 10px;border:0;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;}
+.friend-request-accept{background:#dcfce7;color:#166534;}
+.friend-request-reject,.personal-friend-remove{background:#fee2e2;color:#991b1b;}
+.personal-friend-view{background:#dbeafe;color:#1d4ed8;}
+.friends-panel-heading{margin-bottom:12px;}
+.friends-panel-heading h4{margin:0 0 4px;color:#0f172a;}
+.friends-panel-heading p{margin:0;color:#64748b;font-size:.8rem;line-height:1.45;}
+.profile-detail-friend-shell{position:relative;}
+.profile-friend-action{position:absolute;top:8px;right:8px;z-index:8;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(15,23,42,.78);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.22);cursor:pointer;}
+.profile-friend-action svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.profile-friend-action.is-friend{background:#15803d;}
+.profile-friend-action.is-pending{background:#15803d;}
+.profile-friend-action:focus-visible,.inbox-tab:focus-visible,.friend-request-actions button:focus-visible,.personal-friend-actions button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;}
+@media(max-width:480px){.inbox-tabs{gap:5px;padding:5px}.inbox-tab{font-size:.76rem;padding:10px 6px}.friend-request-card,.personal-friend-card{align-items:flex-start;flex-direction:column}.friend-request-actions,.personal-friend-actions{width:100%}.friend-request-actions button,.personal-friend-actions button{flex:1}}
+.profile-detail-friend-shell > .profile-friend-action{position:absolute!important;}
+
+.private-message-card.is-unread{border-color:#93c5fd;background:#eff6ff;}
+.private-message-text{display:block;margin-top:4px;color:#475569;line-height:1.45;}
+.private-message-status{flex:0 0 auto;color:#64748b;font-size:.72rem;font-weight:700;}
+.profile-friend-action.is-friend{background:#15803d;color:#fff;}
+
+/* Result popup harus berada di atas modal detail profil. */
+.result-modal-overlay{z-index:11000!important;}
+
+/* Chat Resmi / Chat Pribadi: compact accessible tabs and plain friend cards. */
+#tab-chat .chat-main-shell { width:100%; }
+#tab-chat .chat-main-tabs {
+  display:flex; align-items:stretch; gap:6px; width:100%; margin:0 0 4px;
+  padding:4px; border:1px solid #dbe2ea; border-radius:12px; background:#f1f5f9;
+}
+#tab-chat .chat-main-tab {
+  flex:1 1 0; min-width:0; min-height:38px; padding:8px 10px;
+  border:1px solid transparent; border-radius:9px; color:#475569;
+  background:transparent; font:inherit; font-size:.88rem; font-weight:700; cursor:pointer;
+}
+#tab-chat .chat-main-tab.active {
+  color:#1d4ed8; border-color:#dbeafe; background:#fff;
+  box-shadow:0 1px 3px rgba(15,23,42,.08);
+}
+#tab-chat .chat-main-tab:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
+#tab-chat .chat-privacy-note {
+  display:block; margin:0 2px 12px; color:#94a3b8;
+  font-size:.66rem; font-weight:400; line-height:1.35;
+}
+#tab-chat .chat-main-panel[hidden],
+#tab-chat #private-chat-room[hidden],
+#tab-chat #private-chat-friends-view[hidden] { display:none!important; }
+#tab-chat .private-chat-friends-list { display:grid; grid-template-columns:1fr; gap:9px; }
+#tab-chat .private-chat-friend-card {
+  display:flex; align-items:center; gap:11px; width:100%; min-height:68px;
+  padding:11px 13px; border:1px solid #e2e8f0; border-radius:12px;
+  color:#1e293b; background:#fff; text-align:left; font:inherit; cursor:pointer;
+  box-shadow:0 2px 7px rgba(15,23,42,.045); transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+#tab-chat .private-chat-friend-card:hover { border-color:#bfdbfe; box-shadow:0 4px 12px rgba(37,99,235,.08); }
+#tab-chat .private-chat-friend-card:active { transform:scale(.99); }
+#tab-chat .private-chat-friend-card:focus-visible { outline:2px solid #3b82f6; outline-offset:2px; }
+#tab-chat .private-chat-friend-avatar {
+  display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px;
+  border-radius:50%; color:#475569; background:#f1f5f9; font-size:1rem; font-weight:800;
+}
+#tab-chat .private-chat-friend-copy { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; gap:3px; }
+#tab-chat .private-chat-friend-copy strong { overflow:hidden; color:#0f172a; font-size:.92rem; text-overflow:ellipsis; white-space:nowrap; }
+#tab-chat .private-chat-friend-copy small { color:#94a3b8; font-size:.72rem; }
+#tab-chat .private-chat-friend-arrow { color:#94a3b8; font-size:1.5rem; line-height:1; }
+#tab-chat .private-chat-room-heading {
+  display:flex; align-items:center; gap:10px; min-height:42px; margin:0 0 10px;
+  padding:0 2px; color:#0f172a;
+}
+#tab-chat .private-chat-back {
+  display:grid; place-items:center; width:34px; height:34px; padding:0;
+  border:1px solid #e2e8f0; border-radius:9px; color:#334155; background:#fff;
+  font-size:1.5rem; line-height:1; cursor:pointer;
+}
+#tab-chat .private-chat-room-heading strong { font-size:.98rem; }
+#tab-chat .private-chat-messages {
+  display:flex; flex-direction:column; gap:9px; max-height:calc(100dvh - 245px);
+  min-height:120px; overflow-y:auto; padding:4px 2px 90px; scroll-behavior:smooth;
+}
+#tab-chat .private-chat-message {
+  align-self:flex-start; max-width:min(82%,560px); padding:9px 12px 7px;
+  border:1px solid #e2e8f0; border-radius:13px 13px 13px 4px;
+  color:#1e293b; background:#fff; overflow-wrap:anywhere;
+}
+#tab-chat .private-chat-message.own {
+  align-self:flex-end; border-color:#bfdbfe; border-radius:13px 13px 4px 13px; background:#eff6ff;
+}
+#tab-chat .private-chat-message p { margin:0 0 5px; font-size:.9rem; line-height:1.45; white-space:pre-wrap; }
+#tab-chat .private-chat-message small { display:block; color:#94a3b8; font-size:.66rem; text-align:right; }
+#tab-chat #private-chat-room .private-chat-composer { z-index:121; }
+@media (prefers-reduced-motion:reduce) {
+  #tab-chat .private-chat-friend-card { transition:none; }
+  #tab-chat .private-chat-messages { scroll-behavior:auto; }
+}
+
+
+/* Chat Pribadi: card teman memakai dekorasi profil dengan avatar ringkas. */
+#tab-chat .private-chat-friend-card.profile-chat-decoration { position:relative; overflow:hidden; isolation:isolate; }
+#tab-chat .private-chat-friend-card.profile-chat-decoration > * { position:relative; z-index:1; }
+#tab-chat .private-chat-friend-card .private-chat-friend-avatar { flex:0 0 34px; width:34px; height:34px; overflow:hidden; border-radius:50%; font-size:.9rem; }
+#tab-chat .private-chat-friend-avatar > div[role="img"] { width:30px!important; height:30px!important; margin:0!important; border:0!important; box-shadow:none!important; }
+#tab-chat .private-chat-friend-avatar svg { display:block; width:100%; height:100%; }
+#tab-chat .private-chat-delivery-status { display:block; margin-top:3px; color:#94a3b8; font-size:.62rem; font-weight:500; text-align:right; }
+
+
+/* Notifikasi Chat dan item baru: indikator merah konsisten di sudut kanan atas. */
+.nav-tabs .tab-btn, #tab-chat .chat-main-tab,
+#tab-shop .shop-category-card, #tab-shop .shop-official-category-card,
+#tab-shop .shop-item-card { position:relative; }
+.prm-notification-dot {
+  position:absolute; inset-block-start:7px; inset-inline-end:8px;
+  display:block; width:9px; height:9px; min-width:9px; border-radius:50%;
+  background:#ef4444; border:0; box-shadow:none;
+  pointer-events:none; z-index:5;
+}
+.prm-notification-dot[hidden], .prm-notification-count[hidden] { display:none!important; }
+.nav-tabs .tab-btn > .prm-notification-dot { inset-block-start:4px; inset-inline-end:5px; }
+#tab-chat .chat-main-tab > .prm-notification-dot { inset-block-start:3px; inset-inline-end:5px; }
+#tab-shop .shop-item-card > .prm-notification-dot { inset-block-start:9px; inset-inline-end:9px; }
+.prm-notification-count {
+  position:absolute; inset-block-start:-7px; inset-inline-end:-7px; z-index:6;
+  min-width:18px; height:18px; padding:0 4px; box-sizing:border-box;
+  display:grid; place-items:center; border-radius:999px; background:#ef4444; color:#fff;
+  border:2px solid #fff; font-size:.61rem; line-height:1; font-weight:800; white-space:nowrap;
+}
+#tab-chat .chat-main-tab { padding-inline-end:22px; }
+.private-chat-friend-actions { display:flex; align-items:center; gap:7px; flex:0 0 auto; }
+.private-chat-friend-unread {
+  display:grid; place-items:center; min-width:19px; height:19px; padding:0 4px;
+  border-radius:999px; background:#ef4444; color:#fff; font-size:.62rem; font-weight:800;
+}
+#tab-chat .private-chat-message { position:relative; width:fit-content; max-width:82%; }
+#tab-chat .private-chat-message-meta {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:100%; min-width:max-content; box-sizing:border-box; white-space:nowrap;
+}
+#tab-chat .private-chat-message-time,
+#tab-chat .private-chat-delivery-status {
+  display:inline-block; margin:0; color:#94a3b8; font-size:.64rem; line-height:1.25;
+  font-weight:500; white-space:nowrap; text-align:initial;
+}
+#tab-chat .private-chat-message-delete { position:absolute; top:5px; right:5px; width:25px; height:25px; opacity:0; }
+#tab-chat .private-chat-message:hover .private-chat-message-delete,
+#tab-chat .private-chat-message:focus-within .private-chat-message-delete { opacity:1; }
+#tab-chat .private-chat-message.own { padding-top:27px; }
+@media (pointer:coarse) {
+  #tab-chat .private-chat-message-delete { opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .prm-notification-dot, .prm-notification-count { animation:none!important; }
+}
+
+
+/* Shop Resmi: badge status item dan layout card promo. */
+.shop-new-badge,.shop-discount-badge { position:static; flex:0 0 auto; display:inline-flex; align-items:center; align-self:center; white-space:nowrap; padding:4px 7px; border-radius:7px; font-size:.61rem; line-height:1.15; font-weight:850; }
+.shop-new-badge { background:#2563eb; color:#fff; }
+.shop-discount-badge { background:#dc2626; color:#fff; }
+.shop-price del { color:#94a3b8; font-size:.78em; margin-right:4px; }
+.shop-price strong { color:#dc2626; font-weight:850; }
+
+/* Gelar pencapaian khusus. */
+.member-gelar.best-friend { color:#fff!important; background:linear-gradient(110deg,#312e81,#7c3aed,#c084fc,#312e81); background-size:220% auto; border:1px solid #c4b5fd; border-radius:6px; padding:2px 8px; font-weight:900; animation:vipPlusGoldShine 3s linear infinite; text-shadow:0 1px 3px rgba(30,27,75,.7); }
+
+
+/* Quest: urutan progres, notifikasi kategori, dan tata letak yang aman di layar kecil. */
+#nav-quest { position:relative; }
+#tab-quest .quest-subtab { position:relative; padding-right:17px; }
+.quest-notification-dot[hidden] { display:none!important; }
+.quest-notification-dot { display:inline-block; width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#ef4444; box-shadow:0 0 0 2px #fff; }
+#nav-quest > .quest-notification-dot { position:absolute; top:5px; right:5px; margin:0; }
+#tab-quest .quest-subtab > .quest-notification-dot { position:absolute; top:5px; right:6px; margin:0; }
+#tab-quest .quest-card-foot { display:grid; grid-template-columns:minmax(0,1fr) minmax(112px,auto); align-items:center; gap:10px; }
+#tab-quest .quest-progress-label { min-width:0; flex:none; overflow-wrap:anywhere; }
+#tab-quest .quest-claim-btn { min-width:112px; max-width:100%; white-space:normal; }
+@media(max-width:560px) {
+  #tab-quest .quest-card-foot { grid-template-columns:minmax(0,1fr); align-items:stretch; gap:9px; }
+  #tab-quest .quest-progress-label { width:100%; }
+  #tab-quest .quest-claim-btn { width:100%; min-width:0; }
 }

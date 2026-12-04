@@ -1,40 +1,36 @@
 // Ruang Mabar module: 08-marketplace.js
 // Keep this file loaded in the order declared in index.html.
+        const marketplaceKotakNamaMap = { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar', christmas_snow_box: 'Kotak Nama Frost Noel' };
+
         // RENDER MARKETPLACE
         async function showShopView(view) {
             const categories = document.getElementById('shopCategoryView');
             const shopMain = document.getElementById('shop-main-content');
             const marketMain = document.getElementById('shop-marketplace-content');
-            if (!categories || !shopMain || !marketMain) return;
+            const buildingMain = document.getElementById('shop-building-content');
+            if (!categories || !shopMain || !marketMain || !buildingMain) return;
 
-            if (view === 'marketplace') {
-                const memberKey = activeLoggedInMemberKey;
-                if (!memberKey) {
-                    showResultPopup('Login dulu untuk mengakses Marketplace.');
-                    return;
-                }
-                let member = globalMembersData[memberKey];
-                try {
-                    const latestSnapshot = await membersRef.child(memberKey).once('value');
-                    if (latestSnapshot.exists()) {
-                        member = latestSnapshot.val();
-                        globalMembersData[memberKey] = member;
-                    }
-                } catch (e) { console.error('Gagal memeriksa level terbaru:', e); }
-                if (!member || Number(member.level != null ? member.level : 1) < 5) {
-                    showResultPopup('Level kamu tidak memenuhi syarat. Syarat minimal adalah level 5.');
-                    return;
-                }
+            if (view === 'marketplace' && !activeLoggedInMemberKey) {
+                showResultPopup('Login dulu untuk mengakses Marketplace.');
+                return;
             }
 
             categories.style.display = view === 'categories' ? '' : 'none';
+            if (view === 'categories' && typeof markShopScopeSeen === 'function') markShopScopeSeen('overview', [...Object.values(globalShopData || {}), ...Object.values(globalMarketplaceData || {}), ...Object.values(globalBuildingShopData || {})]);
             shopMain.style.display = view === 'official' ? 'block' : 'none';
             marketMain.style.display = view === 'marketplace' ? 'block' : 'none';
+            buildingMain.style.display = view === 'building' ? 'block' : 'none';
 
+            if (view === 'building') {
+                if (typeof markShopScopeSeen === 'function') markShopScopeSeen('building', globalBuildingShopData || {});
+                if (typeof showBuildingShopCategories === 'function') showBuildingShopCategories();
+                if (typeof renderBuildingShop === 'function') renderBuildingShop();
+            }
             if (view === 'official' && typeof showShopOfficialCategories === 'function') {
                 showShopOfficialCategories();
             }
             if (view === 'marketplace') {
+                if (typeof markShopScopeSeen === 'function') markShopScopeSeen('marketplace', globalMarketplaceData || {});
                 renderMarketplace();
                 refreshMarketplaceDiamond();
             }
@@ -53,6 +49,7 @@
         }
 
         function renderMarketplace() {
+            if (typeof updateShopNewItemIndicators === 'function') updateShopNewItemIndicators();
             const list = document.getElementById('marketplace-item-list');
             if (!list) return;
             list.innerHTML = '';
@@ -64,17 +61,19 @@
             }
             keys.forEach(key => {
                 const item = globalMarketplaceData[key] || {};
-                const itemName = hiasanNamaMap[item.itemId] || hiasanProfilMap[item.itemId] || hiasanDetailProfilMap[item.itemId] || item.itemId || 'Item';
+                const itemName = hiasanNamaMap[item.itemId] || hiasanProfilMap[item.itemId] || hiasanDetailProfilMap[item.itemId] || marketplaceKotakNamaMap[item.itemId] || item.itemId || 'Item';
                 const searchable = `${itemName} ${item.tipe || ''} ${item.sellerName || ''}`.toLocaleLowerCase('id-ID');
                 if (searchText && !searchable.includes(searchText)) return;
                 const isSeller = !!activeLoggedInMemberKey && item.sellerKey === activeLoggedInMemberKey;
                 const card = document.createElement('div');
-                card.className = 'shop-item-card marketplace-item-card';
+                const isNewListing = typeof isRecentlyAddedShopItem === 'function' && isRecentlyAddedShopItem(item);
+                card.className = 'shop-item-card marketplace-item-card' + (isNewListing ? ' has-new-item' : '');
                 card.innerHTML = `
                     <div class="shop-card-main">
                         <div class="shop-card-copy">
                             <div class="shop-title-row">
                                 <div class="shop-title-viewport" tabindex="0" role="region" aria-label="Judul item, geser horizontal untuk membaca lengkap" title="Geser untuk membaca judul lengkap"><span class="shop-title-text shop-title">${escapeHTML(itemName)}</span></div>
+                                ${isNewListing ? '<span class="shop-new-badge">BARU</span>' : ''}
                                 ${isSeller ? `<button type="button" class="marketplace-edit-button" title="Edit penjualan" aria-label="Edit penjualan" onclick="editMarketplacePrice('${key}')">✎</button>` : ''}
                             </div>
                             <div class="shop-type-tag">${escapeHTML(item.tipe || 'Item')}</div>
@@ -108,12 +107,13 @@
 
             const member = globalMembersData[activeLoggedInMemberKey];
             const select = document.getElementById('inputMarketSellItemSelect');
-            select.innerHTML = '<option value="">-- Pilih Hiasan --</option>';
+            select.innerHTML = '<option value="">-- Pilih Item --</option>';
 
             const categories = [
                 { key: 'nama', field: 'unlockedHiasan', map: hiasanNamaMap, label: 'Hiasan Nama' },
                 { key: 'profil', field: 'unlockedHiasanProfil', map: hiasanProfilMap, label: 'Hiasan Profil' },
-                { key: 'detail', field: 'unlockedHiasanDetailProfil', map: hiasanDetailProfilMap, label: 'Hiasan Detail Profil' }
+                { key: 'detail', field: 'unlockedHiasanDetailProfil', map: hiasanDetailProfilMap, label: 'Hiasan Detail Profil' },
+                { key: 'kotak', field: 'unlockedKotakNama', map: marketplaceKotakNamaMap, label: 'Kotak Nama' }
             ];
             categories.forEach(cat => {
                 const available = getItemArray(member[cat.field]).filter(id => isItemAvailable(member, id));
@@ -148,11 +148,11 @@
 
             const [tipe, itemId] = val.split('|');
             const member = globalMembersData[activeLoggedInMemberKey];
-            const field = tipe === 'nama' ? 'unlockedHiasan' : tipe === 'profil' ? 'unlockedHiasanProfil' : 'unlockedHiasanDetailProfil';
+            const field = tipe === 'nama' ? 'unlockedHiasan' : tipe === 'profil' ? 'unlockedHiasanProfil' : tipe === 'detail' ? 'unlockedHiasanDetailProfil' : 'unlockedKotakNama';
             const counts = getItemCounts(getItemArray(member[field]).filter(id => isItemAvailable(member, id)));
             const totalOwned = counts[itemId] || 0;
             const maxSellable = Math.max(0, totalOwned - 1);
-            tipeInput.value = tipe === 'nama' ? 'Hiasan Nama' : tipe === 'profil' ? 'Hiasan Profil' : 'Hiasan Detail Profil';
+            tipeInput.value = tipe === 'nama' ? 'Hiasan Nama' : tipe === 'profil' ? 'Hiasan Profil' : tipe === 'detail' ? 'Hiasan Detail Profil' : 'Kotak Nama';
             stokInput.readOnly = false;
             stokInput.max = maxSellable;
             stokInput.min = 1;
@@ -167,7 +167,7 @@
             const stokInput = document.getElementById('inputMarketSellStok');
             const stok = Math.floor(Number(stokInput.value || 0));
 
-            if (!val) { alert("Pilih hiasan yang ingin dijual!"); return; }
+            if (!val) { alert("Pilih item yang ingin dijual!"); return; }
             if (!Number.isFinite(harga) || harga <= 0) { alert("Harga jual minimal 1 Diamond!"); return; }
             if (!Number.isFinite(stok) || stok < 1) { alert("Jumlah stok jual minimal 1!"); return; }
 
@@ -178,7 +178,7 @@
             }
             const member = globalMembersData[activeLoggedInMemberKey];
             const memberKey = activeLoggedInMemberKey;
-            const field = tipeKey === 'nama' ? 'unlockedHiasan' : tipeKey === 'profil' ? 'unlockedHiasanProfil' : 'unlockedHiasanDetailProfil';
+            const field = tipeKey === 'nama' ? 'unlockedHiasan' : tipeKey === 'profil' ? 'unlockedHiasanProfil' : tipeKey === 'detail' ? 'unlockedHiasanDetailProfil' : 'unlockedKotakNama';
             const unlockedArr = getItemArray(member[field]);
             const availableArr = unlockedArr.filter(id => isItemAvailable(member, id));
             const totalOwned = availableArr.filter(id => id === itemId).length;
@@ -208,7 +208,7 @@
             const newMarketRef = marketplaceRef.push();
             updates[`marketplace/${newMarketRef.key}`] = {
                 itemId: itemId,
-                tipe: tipeKey === 'nama' ? 'Hiasan Nama' : tipeKey === 'profil' ? 'Hiasan Profil' : 'Hiasan Detail Profil',
+                tipe: tipeKey === 'nama' ? 'Hiasan Nama' : tipeKey === 'profil' ? 'Hiasan Profil' : tipeKey === 'detail' ? 'Hiasan Detail Profil' : 'Kotak Nama',
                 harga: harga,
                 stok: stok,
                 sellerKey: memberKey,
@@ -246,7 +246,7 @@
             const delta = stok - oldStock;
             const memberKey = activeLoggedInMemberKey;
             const member = globalMembersData[memberKey] || {};
-            const field = item.tipe === 'Hiasan Nama' ? 'unlockedHiasan' : item.tipe === 'Hiasan Profil' ? 'unlockedHiasanProfil' : 'unlockedHiasanDetailProfil';
+            const field = item.tipe === 'Hiasan Nama' ? 'unlockedHiasan' : item.tipe === 'Hiasan Profil' ? 'unlockedHiasanProfil' : item.tipe === 'Hiasan Detail Profil' ? 'unlockedHiasanDetailProfil' : 'unlockedKotakNama';
             const updates = { [`marketplace/${key}/harga`]: harga, [`marketplace/${key}/stok`]: stok };
             if (delta > 0) {
                 const unlocked = getItemArray(member[field]);
@@ -292,7 +292,7 @@
             const stock = Math.floor(Number(marketItem.stok || 0));
             if (stock < 1) { marketplaceRef.child(marketKey).remove(); alert("Stok item sudah habis."); return; }
             if (Number(buyer.diamond || 0) < price) { alert("Diamond kamu tidak cukup!"); return; }
-            const itemName = hiasanNamaMap[marketItem.itemId] || hiasanProfilMap[marketItem.itemId] || hiasanDetailProfilMap[marketItem.itemId] || marketItem.itemId || 'Item';
+            const itemName = hiasanNamaMap[marketItem.itemId] || hiasanProfilMap[marketItem.itemId] || hiasanDetailProfilMap[marketItem.itemId] || marketplaceKotakNamaMap[marketItem.itemId] || marketItem.itemId || 'Item';
             openPurchaseConfirmation({
                 name: itemName,
                 type: marketItem.tipe || 'Hiasan',
@@ -319,7 +319,7 @@
             updates[`members/${buyerKey}/diamond`] = buyerDiamond - price;
             if (globalMembersData[sellerKey]) updates[`members/${sellerKey}/diamond`] = Number(seller.diamond || 0) + price;
             const type = marketItem.tipe;
-            const field = type === 'Hiasan Nama' ? 'unlockedHiasan' : type === 'Hiasan Profil' ? 'unlockedHiasanProfil' : 'unlockedHiasanDetailProfil';
+            const field = type === 'Hiasan Nama' ? 'unlockedHiasan' : type === 'Hiasan Profil' ? 'unlockedHiasanProfil' : type === 'Hiasan Detail Profil' ? 'unlockedHiasanDetailProfil' : 'unlockedKotakNama';
             const buyerUnlocked = getItemArray(buyer[field]);
             buyerUnlocked.push(marketItem.itemId);
             updates[`members/${buyerKey}/${field}`] = buyerUnlocked;

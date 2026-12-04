@@ -8,6 +8,7 @@
                 globalMembersData = {};
                 updateShopDiamondDisplay();
                 refreshMarketplaceDiamond();
+                if (typeof updateBuildingShopDiamondDisplay === 'function') updateBuildingShopDiamondDisplay();
                 filterAndRenderMembers();
                 return;
             }
@@ -24,7 +25,12 @@
                 lastKnownMemberStars[starMemberKey] = newStars;
             }
             globalMembersData = nextMembersData;
+            if (typeof renderPersonalFriends === 'function') renderPersonalFriends();
+            if (typeof renderPrivateChatFriends === 'function') renderPrivateChatFriends();
+            if (typeof renderFriendRequests === 'function') renderFriendRequests();
+            if (typeof updateInboxBadges === 'function') updateInboxBadges();
             updateShopDiamondDisplay();
+            if (typeof updateBuildingShopDiamondDisplay === 'function') updateBuildingShopDiamondDisplay();
 
             Object.keys(globalMembersData).forEach(k => {
                 cleanupExpiredItemsForMember(k, globalMembersData[k]);
@@ -67,12 +73,15 @@
             const savedMemberKey = localStorage.getItem('ruangMabarLoggedInMemberKey');
             if (savedMemberKey && globalMembersData[savedMemberKey]) {
                 activeLoggedInMemberKey = savedMemberKey;
+                if (typeof startFriendInboxListeners === 'function') startFriendInboxListeners(savedMemberKey);
                 if (typeof renderChats === 'function') renderChats();
                 const savedMember = globalMembersData[savedMemberKey];
                 const savedSelect = document.getElementById('selectMemberSelf');
                 if (savedSelect) savedSelect.value = savedMember.nama || savedMember.username || '';
                 document.getElementById('member-login-box').style.display = 'none';
                 document.getElementById('member-edit-box').style.display = 'block';
+                const faqButton = document.getElementById('personalizationFaqButton');
+                if (faqButton) faqButton.style.display = 'grid';
                 document.getElementById('member-personal-profile-preview').style.display = 'block';
                 updateMemberPersonalView(savedMember);
                 switchPersonalPanel('hiasan');
@@ -118,6 +127,12 @@
             if (isAdminLoggedIn) populateAdminShopList();
         });
 
+        buildingShopRef.on('value', (snapshot) => {
+            globalBuildingShopData = snapshot.val() || {};
+            if (typeof renderBuildingShop === 'function') renderBuildingShop();
+            if (isAdminLoggedIn && typeof populateAdminBuildingShopList === 'function') populateAdminBuildingShopList();
+        });
+
         eventsRef.on('value', (snapshot) => {
             const container = document.getElementById('event-container');
             if (!container) return;
@@ -125,11 +140,13 @@
             if (!snapshot.exists()) {
                 container.innerHTML = '<div class="empty-notice">Belum ada pengumuman. Nantikan kabar selanjutnya ya!</div>';
                 globalEventsData = {};
+                if (typeof updateInboxBadges === 'function') updateInboxBadges();
                 if (isAdminLoggedIn) populateAdminEventList();
                 return;
             }
 
             globalEventsData = snapshot.val();
+            if (typeof updateInboxBadges === 'function') updateInboxBadges();
             container.innerHTML = '';
 
             const keys = Object.keys(globalEventsData).sort((a, b) => {
@@ -176,6 +193,7 @@
             if (empty) empty.style.display = 'none';
             globalChatsData = snapshot.val();
             renderChats();
+            if (document.getElementById('tab-chat')?.classList.contains('active') && document.getElementById('chat-tab-official')?.classList.contains('active') && typeof markOfficialChatSeen === 'function') markOfficialChatSeen();
             if (isAdminLoggedIn) populateAdminChatList();
         });
 

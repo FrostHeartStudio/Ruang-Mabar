@@ -163,6 +163,7 @@
             const masaHari = Number(document.getElementById('adminShopCustomHari').value || 0);
             const tipePembelian = document.getElementById('adminShopTipePembelian').value;
             const harga = Number(document.getElementById('adminShopHarga').value || 0);
+            const diskonPersen = Math.min(100, Math.max(0, Math.floor(Number(document.getElementById('adminShopDiskon')?.value || 0))));
             const stok = Number(document.getElementById('adminShopStok').value || 0);
             const ticketCount = Math.max(1, Number(document.getElementById('adminShopTicketCount')?.value || 1));
 
@@ -180,6 +181,7 @@
                 masaBerlakuHari: masaHari,
                 tipePembelian: tipePembelian,
                 harga: harga,
+                diskonPersen: diskonPersen,
                 stok: stok,
                 createdAt: editKey ? Number(globalShopData[editKey]?.createdAt || Date.now()) : Date.now()
             };
@@ -215,6 +217,7 @@
             document.getElementById('adminShopCustomHari').value = Number(item.masaBerlakuHari || 0);
             document.getElementById('adminShopTipePembelian').value = item.tipePembelian || 'bebas';
             document.getElementById('adminShopHarga').value = Number(item.harga || 0);
+            document.getElementById('adminShopDiskon').value = Math.min(100, Math.max(0, Number(item.diskonPersen || 0)));
             document.getElementById('adminShopStok').value = Number(item.stok || 0);
             const submit = document.getElementById('adminShopSubmitButton');
             const cancel = document.getElementById('adminShopCancelEditButton');
@@ -230,6 +233,8 @@
                 const input = document.getElementById(id);
                 if (input) input.value = '';
             });
+            const discountSelect = document.getElementById('adminShopDiskon');
+            if (discountSelect) discountSelect.value = '0';
             const submit = document.getElementById('adminShopSubmitButton');
             const cancel = document.getElementById('adminShopCancelEditButton');
             if (submit) submit.textContent = '🛒 Tambah ke Shop';
@@ -243,8 +248,110 @@
             if (!keys.length) { list.innerHTML = '<p class="empty-notice">Belum ada item Shop untuk diedit.</p>'; return; }
             list.innerHTML = keys.map(key => {
                 const item = globalShopData[key] || {};
-                return `<div class="admin-member-row"><span><strong>${escapeHTML(item.nama || 'Item Shop')}</strong><small style="display:block;color:#64748b;">${escapeHTML(item.tipe || 'Item')} · 💎 ${Number(item.harga || 0).toLocaleString('id-ID')} · Stok ${Number(item.stok || 0).toLocaleString('id-ID')}</small></span><button type="button" class="btn-action" style="width:auto;padding:7px 10px;background:#2563eb;" onclick="adminLoadShopItemToForm('${key}')">✏️ Edit</button></div>`;
+                return `<div class="admin-member-row"><span><strong>${escapeHTML(item.nama || 'Item Shop')}</strong><small style="display:block;color:#64748b;">${escapeHTML(item.tipe || 'Item')} · 💎 ${Number(item.harga || 0).toLocaleString('id-ID')}${Number(item.diskonPersen || 0) > 0 ? ` · Diskon ${Math.min(100, Number(item.diskonPersen))}%` : ''} · Stok ${Number(item.stok || 0).toLocaleString('id-ID')}</small></span><button type="button" class="btn-action" style="width:auto;padding:7px 10px;background:#2563eb;" onclick="adminLoadShopItemToForm('${key}')">✏️ Edit</button></div>`;
             }).join('');
+        }
+
+        // Editor katalog Toko Bangunan: terpisah dari shopRef dan globalShopData.
+        function adminSaveBuildingShopItem() {
+            if (!isAdminLoggedIn) { showResultPopup('Hanya admin yang dapat mengelola Toko Bangunan.'); return; }
+            const editKey = document.getElementById('adminBuildingShopEditKey')?.value || '';
+            const kategori = document.getElementById('adminBuildingShopCategory')?.value || 'tanah';
+            if (!['tanah', 'lantai', 'furniture'].includes(kategori)) { showResultPopup('Kategori Toko Bangunan tidak valid.'); return; }
+            const nama = document.getElementById('adminBuildingShopName')?.value.trim() || '';
+            const deskripsi = document.getElementById('adminBuildingShopDescription')?.value.trim() || '';
+            const harga = Number(document.getElementById('adminBuildingShopPrice')?.value || 0);
+            const stok = Number(document.getElementById('adminBuildingShopStock')?.value || 0);
+            if (!nama) { showResultPopup('Nama item tidak boleh kosong.'); return; }
+            if (!Number.isInteger(harga) || harga < 0 || !Number.isInteger(stok) || stok < 0) { showResultPopup('Harga dan stok harus berupa angka bulat minimal 0.'); return; }
+            if (kategori === 'furniture') {
+                const furnitureCount = Object.entries(globalBuildingShopData || {}).filter(([key, item]) => key !== editKey && item?.kategori === 'furniture').length;
+                if (furnitureCount >= 2) { showResultPopup('Kategori Furniture maksimal 2 item. Edit atau hapus item yang sudah ada.'); return; }
+            }
+            const data = { nama, deskripsi, kategori, harga, stok, createdAt: editKey ? Number(globalBuildingShopData[editKey]?.createdAt || Date.now()) : Date.now(), updatedAt: Date.now() };
+            const request = editKey ? buildingShopRef.child(editKey).update(data) : buildingShopRef.push(data);
+            request.then(() => {
+                adminCancelBuildingShopEdit();
+                showResultPopup(editKey ? 'Item Toko Bangunan berhasil diperbarui.' : 'Item berhasil ditambahkan ke Toko Bangunan.');
+            }).catch(error => {
+                console.error('Gagal menyimpan Toko Bangunan:', error);
+                showResultPopup('Gagal menyimpan item Toko Bangunan.');
+            });
+        }
+
+        function adminLoadBuildingShopItemToForm(key) {
+            if (!isAdminLoggedIn || !globalBuildingShopData[key]) return;
+            const item = globalBuildingShopData[key];
+            document.getElementById('adminBuildingShopEditKey').value = key;
+            document.getElementById('adminBuildingShopCategory').value = item.kategori === 'lantai' || item.kategori === 'furniture' ? item.kategori : 'tanah';
+            document.getElementById('adminBuildingShopName').value = item.nama || '';
+            document.getElementById('adminBuildingShopDescription').value = item.deskripsi || '';
+            document.getElementById('adminBuildingShopPrice').value = Number(item.harga || 0);
+            document.getElementById('adminBuildingShopStock').value = Number(item.stok || 0);
+            document.getElementById('adminBuildingShopSubmit').textContent = '💾 Simpan Perubahan';
+            document.getElementById('adminBuildingShopCancel').style.display = 'block';
+            document.getElementById('adminBuildingShopName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function adminCancelBuildingShopEdit() {
+            const editKey = document.getElementById('adminBuildingShopEditKey');
+            if (editKey) editKey.value = '';
+            const category = document.getElementById('adminBuildingShopCategory');
+            const name = document.getElementById('adminBuildingShopName');
+            const description = document.getElementById('adminBuildingShopDescription');
+            const price = document.getElementById('adminBuildingShopPrice');
+            const stock = document.getElementById('adminBuildingShopStock');
+            if (category) category.value = 'tanah';
+            if (name) name.value = '';
+            if (description) description.value = '';
+            if (price) price.value = '0';
+            if (stock) stock.value = '0';
+            const submit = document.getElementById('adminBuildingShopSubmit');
+            const cancel = document.getElementById('adminBuildingShopCancel');
+            if (submit) submit.textContent = '🏗️ Tambah Item';
+            if (cancel) cancel.style.display = 'none';
+        }
+
+        function adminDeleteBuildingShopItem(key) {
+            if (!isAdminLoggedIn || !globalBuildingShopData[key]) return;
+            if (!confirm(`Hapus ${globalBuildingShopData[key].nama || 'item ini'} dari Toko Bangunan?`)) return;
+            buildingShopRef.child(key).remove().then(() => showResultPopup('Item Toko Bangunan berhasil dihapus.')).catch(() => showResultPopup('Gagal menghapus item Toko Bangunan.'));
+        }
+
+        function populateAdminBuildingShopList() {
+            const list = document.getElementById('admin-building-shop-list');
+            if (!list) return;
+            const keys = Object.keys(globalBuildingShopData || {}).sort((a, b) => Number(globalBuildingShopData[b]?.createdAt || 0) - Number(globalBuildingShopData[a]?.createdAt || 0));
+            const furnitureCount = keys.filter(key => globalBuildingShopData[key]?.kategori === 'furniture').length;
+            const note = document.querySelector('.admin-building-shop-note');
+            if (note) note.textContent = `Furniture: ${furnitureCount}/2 item aktif. Kategori Tanah dan Lantai dikelola terpisah tanpa batas item.`;
+            if (!keys.length) { list.innerHTML = '<p class="empty-notice">Belum ada item Toko Bangunan.</p>'; return; }
+            list.innerHTML = '';
+            keys.forEach(key => {
+                const item = globalBuildingShopData[key] || {};
+                const categoryLabel = item.kategori === 'furniture' ? 'Furniture' : item.kategori === 'lantai' ? 'Lantai' : 'Tanah';
+                const row = document.createElement('div');
+                row.className = 'admin-member-row';
+                const copy = document.createElement('span');
+                const title = document.createElement('strong');
+                title.textContent = item.nama || 'Item Bangunan';
+                const meta = document.createElement('small');
+                meta.style.cssText = 'display:block;color:#64748b;';
+                meta.textContent = `${categoryLabel} · 💎 ${Number(item.harga || 0).toLocaleString('id-ID')} · Stok ${Number(item.stok || 0).toLocaleString('id-ID')}`;
+                copy.append(title, meta);
+                const actions = document.createElement('div');
+                actions.className = 'admin-building-shop-actions';
+                const edit = document.createElement('button');
+                edit.type = 'button'; edit.className = 'btn-action'; edit.textContent = '✏️ Edit';
+                edit.addEventListener('click', () => adminLoadBuildingShopItemToForm(key));
+                const remove = document.createElement('button');
+                remove.type = 'button'; remove.className = 'btn-del-mini'; remove.textContent = '🗑️';
+                remove.setAttribute('aria-label', `Hapus ${item.nama || 'item bangunan'}`);
+                remove.addEventListener('click', () => adminDeleteBuildingShopItem(key));
+                actions.append(edit, remove);
+                row.append(copy, actions);
+                list.appendChild(row);
+            });
         }
 
         function adminSaveEvent() {
@@ -426,7 +533,7 @@
             const dialog = document.getElementById('arcadeExitConfirmDialog');
             if (dialog?.open) dialog.close();
             pendingArcadeDestination = '';
-            if (destination) window.location.href = destination;
+            if (destination) { if (typeof recordQuestArcadePlay === 'function') recordQuestArcadePlay(); window.location.href = destination; }
         }
 
         function renderArcadeLinks() {

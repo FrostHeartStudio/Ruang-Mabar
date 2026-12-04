@@ -18,6 +18,7 @@
         const database = firebase.database();
         const membersRef = database.ref('members');
         const shopRef = database.ref('shop');
+        const buildingShopRef = database.ref('buildingShop');
         const eventsRef = database.ref('events');
         const seasonEventRef = database.ref('seasonEvent');
         const chatsRef = database.ref('chats');
@@ -42,10 +43,10 @@
         let isAdminLoggedIn = false;
         let globalMembersData = {};
         let globalShopData = {};
+        let globalBuildingShopData = {};
         let globalEventsData = {};
         let globalSeasonEventData = null;
         let activeSeasonEventKey = null;
-        let seasonEventGameTimer = null;
         let seasonEventCandyFrame = null;
         let seasonEventCandyItems = [];
         let seasonEventCandyLastSpawn = 0;
@@ -54,7 +55,6 @@
         let seasonEventCandyPointerBound = false;
         let seasonEventGameRunning = false;
         let seasonEventGameScore = 0;
-        let seasonEventGameRemaining = 60;
         let seasonEventCountdownTimer = null;
         let globalChatsData = {};
         let globalMarketplaceData = {};
@@ -379,6 +379,8 @@
             return activeTab ? activeTab.id.replace('tab-', '') : 'profil';
         }
 
+        let resultPopupLoginRedirect = false;
+
         function showResultPopup(message, forceTitle = '') {
             const overlay = document.getElementById('resultModalOverlay');
             const title = document.getElementById('resultModalTitle');
@@ -394,6 +396,7 @@
             const isMemberLoginSuccess = /selamat datang kembali/i.test(text);
             const isSuccess = /berhasil|tersimpan|diperbarui|ditambahkan|dibuat|dibeli|dipublikasikan|dihapus|dibersihkan|diklaim|dipasang|dikirim|terverifikasi/i.test(text);
             const isError = /salah|gagal|kesalahan|tidak cukup|tidak valid|tidak ditemukan|tidak dapat|tidak bisa|habis|wajib|minimal|terlebih dahulu|belum/i.test(text);
+            resultPopupLoginRedirect = isLoginRequired;
             if (isLoginRequired) {
                 title.textContent = forceTitle || 'Pemberitahuan';
                 icon.textContent = 'ℹ️';
@@ -416,6 +419,9 @@
         function closeResultPopup() {
             const overlay = document.getElementById('resultModalOverlay');
             if (overlay) overlay.classList.remove('show');
+            const shouldRedirectToPersonal = resultPopupLoginRedirect;
+            resultPopupLoginRedirect = false;
+            if (shouldRedirectToPersonal) switchTab('personal');
         }
 
         window.alert = function(message) {
@@ -639,33 +645,17 @@
             }, false);
         }
 
-        async function switchTab(tabName, pushHistory = true) {
+        async function switchTab(tabName, pushHistory = true, skipHomePrompt = false) {
+            if (tabName === 'home') {
+                showResultPopup('Kita sedang memperbaiki fitur ini harap tunggu di update-update selanjutnya atau jika ada yang ingin di tanyakan bisa tanyakan ke owner Ruang Mabar', 'Fitur sedang di Persiapkan');
+                return;
+            }
             // Pengguna yang belum login hanya boleh membuka Profil dan Personalisasi.
-            if (tabName !== 'profil' && tabName !== 'personal' && tabName !== 'personalisasi' && tabName !== 'home' && !activeLoggedInMemberKey) {
+            if (tabName !== 'profil' && tabName !== 'personal' && tabName !== 'personalisasi' && !activeLoggedInMemberKey) {
                 showResultPopup('Login dulu untuk mengakses kategori ini.');
                 return;
             }
-            const levelRequirements = { pinjaman: 10, quest: 3, event: 3, arcade: 3, chat: 3, shop: 2 };
-            const requiredLevel = levelRequirements[tabName];
-            if (requiredLevel) {
-                const memberKey = activeLoggedInMemberKey;
-                let member = memberKey && globalMembersData[memberKey];
-                // Ambil level terbaru dari Firebase agar pemeriksaan tidak memakai data lama.
-                if (memberKey) {
-                    try {
-                        const latestSnapshot = await membersRef.child(memberKey).once('value');
-                        if (latestSnapshot.exists()) {
-                            member = latestSnapshot.val();
-                            globalMembersData[memberKey] = member;
-                        }
-                    } catch (e) { console.error('Gagal memeriksa level terbaru:', e); }
-                }
-                const currentLevel = Number(member && member.level != null ? member.level : 1);
-                if (!member || !memberKey || currentLevel < requiredLevel) {
-                    showResultPopup(`Level kamu tidak memenuhi syarat. Syarat minimal adalah level ${requiredLevel}.`);
-                    return;
-                }
-            }
+            if (tabName !== 'home' && homeGameOpen) await closeHomeGame();
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
 
@@ -675,6 +665,7 @@
             const targetTab = document.getElementById(`tab-${tabName}`);
             if (targetTab) targetTab.classList.add('active');
             if (tabName === 'shop' && typeof showShopView === 'function') showShopView('categories');
+            if (tabName === 'chat' && document.getElementById('chat-tab-official')?.classList.contains('active') && typeof markOfficialChatSeen === 'function') markOfficialChatSeen();
             if (tabName === 'leaderboard') ensureLeaderboardSnapshot();
             if (activeLoggedInMemberKey) setMemberActivityStatus(getActivityStatusForTab(tabName));
 

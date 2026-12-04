@@ -144,7 +144,7 @@
                 let isGelarVipPlus = (item.gelar && item.gelar.toLowerCase().includes('vip plus'));
                 let isGelarVip = (item.gelar && item.gelar.toLowerCase().includes('vip'));
                 const isAdminRuangMabar = String(item.gelar || "").trim().toLowerCase() === "admin ruang mabar";
-                const gelarClass = isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"));
+                const gelarClass = String(item.gelar || "").toLowerCase() === "tukang gacha" ? "member-gelar vip-plus" : (String(item.gelar || "").toLowerCase() === "best friend" ? "member-gelar best-friend" : (isAdminRuangMabar ? "member-gelar vip-plus" : (isGelarVipPlus ? "member-gelar vip-plus" : (isGelarVip ? "member-gelar vip" : "member-gelar"))));
                 const gelarLabel = isAdminRuangMabar ? "Admin" : item.gelar;
                 const gelarHTML = (item.gelar && item.gelar !== '-') ? `<span class="${gelarClass}">${escapeHTML(gelarLabel)}</span>` : '';
                 const profileBadgesHTML = getProfileBadgesHTML(item);
