@@ -15,9 +15,53 @@ let seasonEventJoystickPointerId = null;
 let seasonEventLastCandySpawn = 0;
 let seasonEventKeyHandlersBound = false;
 let seasonEventCanvasContext = null;
+let seasonEventBackgroundCanvas = null;
+let seasonEventAudioContext = null;
 let seasonEventLastHudUpdate = 0;
-let seasonEventSpeedBoostAt = null;
 let christmasWheelSpinInProgress = false;
+
+function seasonEventPrepareAudio() {
+    if (seasonEventAudioContext) {
+        if (seasonEventAudioContext.state === 'suspended') seasonEventAudioContext.resume().catch(() => {});
+        return;
+    }
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+        seasonEventAudioContext = new AudioContextClass();
+        if (seasonEventAudioContext.state === 'suspended') seasonEventAudioContext.resume().catch(() => {});
+    } catch (error) {
+        seasonEventAudioContext = null;
+    }
+}
+
+function seasonEventPlayTone(frequency, endFrequency, duration, waveform, volume, startAt = 0) {
+    const audio = seasonEventAudioContext;
+    if (!audio || audio.state !== 'running') return;
+    const now = audio.currentTime + startAt;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(frequency, now);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.015);
+}
+
+function seasonEventPlaySound(type) {
+    if (!seasonEventAudioContext || seasonEventAudioContext.state !== 'running') return;
+    if (type === 'candy') {
+        seasonEventPlayTone(740, 1040, 0.11, 'sine', 0.5);
+        seasonEventPlayTone(1040, 1320, 0.13, 'sine', 0.5, 0.075);
+    } else if (type === 'hit') {
+        seasonEventPlayTone(190, 78, 0.2, 'triangle', 1.0);
+    }
+}
 
 function toggleSeasonEventHowTo() {
     const modal = document.getElementById('season-game-howto-modal');
@@ -113,7 +157,7 @@ function seasonEventResizeCanvas() {
     const canvas = document.getElementById('season-game-canvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const width = Math.max(1, Math.round(rect.width * dpr));
     const height = Math.max(1, Math.round(rect.height * dpr));
     if (canvas.width !== width || canvas.height !== height) {
@@ -124,9 +168,7 @@ function seasonEventResizeCanvas() {
     seasonEventCanvasContext.setTransform(canvas.width / 900, 0, 0, canvas.height / 500, 0, 0);
 }
 
-function seasonEventDrawArena(timestamp = 0) {
-    const ctx = seasonEventCanvasContext;
-    if (!ctx) return;
+function seasonEventDrawBackground(ctx) {
 
     // Langit musim dingin dibuat lebih cerah dengan aurora dan lapisan salju.
     const sky = ctx.createLinearGradient(0, 0, 0, 500);
@@ -200,6 +242,20 @@ function seasonEventDrawArena(timestamp = 0) {
     ctx.fillStyle = '#164e63'; ctx.font = 'bold 19px system-ui'; ctx.fillText('❄  WINTER DODGE  ❄', 24, 34);
     ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = 'bold 12px system-ui'; ctx.fillText('CHRISTMAS SNOW ARENA', 26, 53);
 
+}
+
+function seasonEventDrawArena(timestamp = 0) {
+    const ctx = seasonEventCanvasContext;
+    if (!ctx) return;
+    if (!seasonEventBackgroundCanvas) {
+        seasonEventBackgroundCanvas = document.createElement('canvas');
+        seasonEventBackgroundCanvas.width = 900;
+        seasonEventBackgroundCanvas.height = 500;
+        const backgroundContext = seasonEventBackgroundCanvas.getContext('2d');
+        seasonEventDrawBackground(backgroundContext);
+    }
+    ctx.drawImage(seasonEventBackgroundCanvas, 0, 0, 900, 500);
+
     seasonEventCandyItems.forEach(actor => {
         if (actor.kind === 'candy') {
             ctx.save();
@@ -235,22 +291,22 @@ function seasonEventDrawArena(timestamp = 0) {
     ctx.restore();
 }
 
-function spawnSeasonEventActor(kind, elapsed) {
-    if (seasonEventCandyItems.length >= 22) return;
+function spawnSeasonEventActor(kind) {
+    if (seasonEventCandyItems.length >= 36) return;
     const fromLeft = Math.random() < .5;
     const x = fromLeft ? -35 : 935;
     const y = 80 + Math.random() * 365;
     const direction = fromLeft ? 1 : -1;
     if (kind === 'candy') {
-        seasonEventCandyItems.push({ kind, x, y, direction, baseSpeed: 75, speedRate: .75, speedCap: 100, vy: (Math.random() - .5) * 18, radius: 19, icon: Math.random() < .5 ? '🍬' : '🍭' });
+        seasonEventCandyItems.push({ kind, x, y, direction, baseSpeed: 75, vy: (Math.random() - .5) * 18, radius: 19, icon: Math.random() < .5 ? '🍬' : '🍭' });
     } else {
         const hazards = ['🪨', '🧊', '🌲', '☄️'];
-        seasonEventCandyItems.push({ kind, x, y, direction, baseSpeed: 105 + Math.random() * 25, speedRate: 1.1, speedCap: 150, vy: (Math.random() - .5) * 24, radius: 24, size: 38 + Math.random() * 8, icon: hazards[Math.floor(Math.random() * hazards.length)] });
+        seasonEventCandyItems.push({ kind, x, y, direction, baseSpeed: 105 + Math.random() * 25, vy: (Math.random() - .5) * 24, radius: 24, size: 38 + Math.random() * 8, icon: hazards[Math.floor(Math.random() * hazards.length)] });
     }
 }
 
-function spawnSeasonCandy(elapsed = Math.max(0, (performance.now() - seasonEventGameStartedAt) / 1000)) {
-    spawnSeasonEventActor('candy', elapsed);
+function spawnSeasonCandy() {
+    spawnSeasonEventActor('candy');
 }
 
 function updateSeasonEventHud(elapsed) {
@@ -268,10 +324,16 @@ function seasonCandyFrame(timestamp) {
     seasonEventCandyLastFrame = timestamp;
     const elapsed = Math.max(0, (timestamp - seasonEventGameStartedAt) / 1000);
     const currentScore = Math.floor(elapsed * 10) + seasonEventGameScore * 10;
-    // Setelah skor 1.500, pertumbuhan kecepatan tambahan berjalan 1,5x tanpa lonjakan mendadak.
-    if (currentScore >= 1500 && seasonEventSpeedBoostAt === null) seasonEventSpeedBoostAt = elapsed;
-    const normalSpeedElapsed = seasonEventSpeedBoostAt === null ? elapsed : Math.min(elapsed, seasonEventSpeedBoostAt);
-    const boostedSpeedElapsed = seasonEventSpeedBoostAt === null ? 0 : Math.max(0, elapsed - seasonEventSpeedBoostAt);
+    // Kepadatan rintangan naik setiap 100 skor setelah melewati 500.
+    const densitySteps = Math.max(0, Math.floor((currentScore - 500) / 100));
+    let densityMultiplier = 1 + densitySteps * 0.12;
+    // Kecepatan rintangan dan permen naik setiap 100 skor setelah melewati 1.000.
+    const speedSteps = Math.max(0, Math.floor((currentScore - 1000) / 100));
+    let speedMultiplier = 1 + speedSteps * 0.08;
+    // Setelah 50 permen terkumpul, gandakan tingkat kepadatan dan kecepatan yang aktif.
+    const candyMilestoneMultiplier = seasonEventGameScore >= 50 ? 2 : 1;
+    densityMultiplier *= candyMilestoneMultiplier;
+    speedMultiplier *= candyMilestoneMultiplier;
     const player = seasonEventPlayer;
     const moveLength = Math.hypot(seasonEventJoystickState.x, seasonEventJoystickState.y) || 1;
     player.x += (seasonEventJoystickState.x / moveLength) * player.speed * delta;
@@ -280,31 +342,34 @@ function seasonCandyFrame(timestamp) {
     player.y = Math.max(68, Math.min(455, player.y));
     player.hitCooldown = Math.max(0, player.hitCooldown - delta);
 
-    const obstacleInterval = Math.max(850, 1650 - elapsed * 4.2);
-    if (timestamp - seasonEventCandyLastSpawn >= obstacleInterval) {
-        spawnSeasonEventActor('obstacle', elapsed);
-        if (elapsed > 75 && Math.random() < Math.min(.25, elapsed / 700)) spawnSeasonEventActor('obstacle', elapsed);
+    const obstacleInterval = Math.max(300, 2800 / densityMultiplier);
+    const candyInterval = 3800;
+    const obstacleCount = seasonEventCandyItems.filter(actor => actor.kind !== 'candy').length;
+    const candyCount = seasonEventCandyItems.length - obstacleCount;
+    const obstacleLimit = Math.min(32, Math.ceil(8 * densityMultiplier));
+    const candyLimit = 4;
+    if (obstacleCount < obstacleLimit && seasonEventCandyItems.length < 36 && timestamp - seasonEventCandyLastSpawn >= obstacleInterval) {
+        spawnSeasonEventActor('obstacle');
         seasonEventCandyLastSpawn = timestamp;
     }
-    const candyInterval = Math.max(1300, 2600 - elapsed * 5.5);
-    if (timestamp - seasonEventLastCandySpawn >= candyInterval) {
-        spawnSeasonCandy(elapsed);
-        if (elapsed > 90 && Math.random() < .15) spawnSeasonCandy(elapsed);
+    if (candyCount < candyLimit && seasonEventCandyItems.length < 36 && timestamp - seasonEventLastCandySpawn >= candyInterval) {
+        spawnSeasonCandy();
         seasonEventLastCandySpawn = timestamp;
     }
 
     for (let i = seasonEventCandyItems.length - 1; i >= 0; i--) {
         const actor = seasonEventCandyItems[i];
-        const normalSpeedGain = Math.min(actor.speedCap, normalSpeedElapsed * actor.speedRate);
-        const boostedSpeedGain = boostedSpeedElapsed * actor.speedRate * 1.5;
-        actor.vx = actor.direction * (actor.baseSpeed + normalSpeedGain + boostedSpeedGain);
+        actor.vx = actor.direction * actor.baseSpeed * speedMultiplier;
         actor.x += actor.vx * delta; actor.y += actor.vy * delta;
         const distance = Math.hypot(actor.x - player.x, actor.y - player.y);
         if (distance < actor.radius + player.radius * .72) {
-            if (actor.kind === 'candy') seasonEventGameScore++;
-            else if (player.hitCooldown <= 0) {
+            if (actor.kind === 'candy') {
+                seasonEventGameScore++;
+                seasonEventPlaySound('candy');
+            } else if (player.hitCooldown <= 0) {
                 seasonEventCandyMisses++;
                 player.hitCooldown = 1.05;
+                seasonEventPlaySound('hit');
                 if (seasonEventCandyMisses >= 3) {
                     seasonEventCandyItems.splice(i, 1);
                     seasonEventDrawArena(timestamp);
@@ -381,6 +446,7 @@ async function startSeasonEventGame() {
     if (!activeLoggedInMemberKey) { alert('Login member dulu di Personalisasi untuk bermain dan menyimpan permen.'); switchTab('personal'); return; }
     if (!globalSeasonEventData || Date.now() < Number(globalSeasonEventData.startAt || 0) || Date.now() >= Number(globalSeasonEventData.endsAt)) { renderSeasonEvent(); return; }
     if (seasonEventGameRunning) return;
+    seasonEventPrepareAudio();
     const memberKey = activeLoggedInMemberKey;
     const ticketResult = await database.ref(`members/${memberKey}/playTickets`).transaction(current => {
         const count = Number(current || 0);
@@ -396,12 +462,14 @@ async function startSeasonEventGame() {
     seasonEventGameScore = 0;
     seasonEventCandyMisses = 0;
     seasonEventCandyItems = [];
-    seasonEventCandyLastSpawn = 0;
-    seasonEventLastCandySpawn = 0;
+    // Mulai hitung jeda spawn dari waktu awal game agar tidak ada objek yang muncul serentak di frame pertama.
+    const gameStartTimestamp = performance.now();
+    seasonEventCandyLastSpawn = gameStartTimestamp;
+    seasonEventLastCandySpawn = gameStartTimestamp;
     seasonEventCandyLastFrame = 0;
     seasonEventGameStartedAt = performance.now();
     seasonEventLastHudUpdate = 0;
-    seasonEventSpeedBoostAt = null;
+    seasonEventBackgroundCanvas = null;
     seasonEventPlayer = { x: 450, y: 365, radius: 22, speed: 300, hitCooldown: 0 };
     seasonEventJoystickState = { x: 0, y: 0 };
 
