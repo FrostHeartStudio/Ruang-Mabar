@@ -48,13 +48,14 @@
             else if (chat.hiasanProfil === 'deep_space') decorClass += ' decor-deep-space';
             else if (chat.hiasanProfil === 'halloween_haunted_profile') decorClass += ' decor-halloween-haunted';
             else if (chat.hiasanProfil === 'admin_ruang_mabar_profile') decorClass += ' decor-admin-ruang-mabar';
+            else if (chat.hiasanProfil === 'christmas_village_frame') decorClass += ' decor-christmas-village';
 
             const chatCard = document.createElement('div');
             chatCard.className = decorClass + ' chat-list-card';
             chatCard.dataset.chatKey = key;
             chatCard.dataset.chatSignature = signature;
             chatCard.dataset.decorationId = chat.hiasanProfil || '';
-            chatCard.style.cssText = 'margin-bottom: 12px; padding: 14px 18px; position: relative; border-radius: 18px 18px 18px 6px;';
+            chatCard.style.cssText = 'margin-bottom: 12px; padding: 14px 18px 30px; position: relative; border-radius: 18px 18px 18px 6px;';
 
             const time = chat.timestamp ? new Date(chat.timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ', ' + new Date(chat.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
             let nameClass = 'member-name';
@@ -83,10 +84,10 @@
                     ${renderPlayerNameWithBox(chat, nameClass, senderName, 'font-size:1.05rem;')}
                     ${gelarHTML}
                 </div>
-                <div class="chat-message-text" style="font-size: 0.95rem; word-break: break-word; margin-bottom: 18px;">
+                <div class="chat-message-text" style="font-size: 0.95rem; word-break: break-word; margin-bottom: 0;">
                     ${escapeHTML(chat.text || '')}
                 </div>
-                <div class="chat-message-timestamp" style="position: absolute; bottom: 8px; right: 14px; font-size: 0.72rem; color: #64748b; font-weight: 600;">
+                <div class="chat-message-timestamp" style="position: absolute; bottom: 8px; right: 14px; left: auto; text-align: right; font-size: 0.72rem; color: #64748b; font-weight: 600;">
                     ${time}
                 </div>
             `;
@@ -105,14 +106,32 @@
 
             sortedKeys.forEach((key, index) => {
                 const chat = chatData[key] || {};
-                const signature = JSON.stringify({ ...chat, _viewer: activeLoggedInMemberKey || '' });
+                const senderMember = chat.senderKey && globalMembersData[chat.senderKey] ? getMemberRenderData(globalMembersData[chat.senderKey]) : null;
+                const renderedChat = senderMember ? {
+                    ...chat,
+                    hiasanNama: senderMember.hiasanNama || 'default',
+                    kotakNama: senderMember.kotakNama || 'default',
+                    hiasanProfil: senderMember.hiasanProfil || 'default',
+                    gelar: senderMember.gelar || '-',
+                    sender: chat.sender || senderMember.nama || chat.username || 'Member'
+                } : chat;
+                const visualSignature = senderMember ? {
+                    hiasanNama: senderMember.hiasanNama, kotakNama: senderMember.kotakNama,
+                    hiasanProfil: senderMember.hiasanProfil, gelar: senderMember.gelar
+                } : null;
+                const signature = JSON.stringify({ ...chat, _visual: visualSignature, _viewer: activeLoggedInMemberKey || '' });
                 let card = existingCards.get(key);
                 if (!card || card.dataset.chatSignature !== signature) {
-                    if (card) {
-                        if (chatDecorationObserver) chatDecorationObserver.unobserve(card);
-                        card.remove();
+                    const previousCard = card;
+                    card = createChatCard(key, renderedChat, signature);
+                    if (previousCard) {
+                        if (previousCard.dataset.decorationId === card.dataset.decorationId) {
+                            previousCard.querySelectorAll(':scope > .rm-decoration-shine, :scope > .rm-decoration-particles, :scope > .rm-profile-cracks').forEach(layer => card.appendChild(layer));
+                            if (card.querySelector('.rm-decoration-shine, .rm-decoration-particles, .rm-profile-cracks')) card.dataset.effectsApplied = '1';
+                        }
+                        if (chatDecorationObserver) chatDecorationObserver.unobserve(previousCard);
+                        previousCard.remove();
                     }
-                    card = createChatCard(key, chat, signature);
                 }
                 retainedKeys.add(key);
                 const currentAtIndex = chatList.children[index] || null;
@@ -477,7 +496,23 @@
                 const copy = document.createElement('span');
                 copy.className = 'private-chat-friend-copy';
                 const title = document.createElement('strong');
-                title.textContent = name;
+                let nameClass = 'member-name';
+                if (member.hiasanNama === 'vip_plus_gold') nameClass = 'member-name name-vip-plus-gold';
+                else if (member.hiasanNama === 'vip_gold') nameClass = 'member-name name-gold-shiny';
+                else if (member.hiasanNama === 'limited_shiny') nameClass = 'member-name name-green-shiny';
+                else if (member.hiasanNama === 'spesial_ungu') nameClass = 'member-name name-purple-shiny';
+                else if (member.hiasanNama === 'keberuntungan') nameClass = 'member-name name-red-shiny';
+                else if (member.hiasanNama === 'terpilih') nameClass = 'member-name name-diamond-shiny';
+                else if (member.hiasanNama === 'admin_ruang_mabar_name') nameClass = 'member-name name-vip-plus-gold';
+                else if (hiasanNamaClassMap[member.hiasanNama]) nameClass = 'member-name ' + hiasanNamaClassMap[member.hiasanNama];
+                const gelarRaw = String(member.gelar || '').trim();
+                const isAdminRuangMabar = gelarRaw.toLowerCase() === 'admin ruang mabar';
+                const gelar = isAdminRuangMabar ? 'Admin' : gelarRaw;
+                const isGelarVipPlus = gelar && gelar.toLowerCase().includes('vip plus');
+                const isGelarVip = gelar && gelar.toLowerCase().includes('vip');
+                const gelarClass = gelar.toLowerCase() === 'tukang gacha' || isAdminRuangMabar || isGelarVipPlus ? 'member-gelar vip-plus' : (gelar.toLowerCase() === 'best friend' ? 'member-gelar best-friend' : (isGelarVip ? 'member-gelar vip' : 'member-gelar'));
+                const gelarHTML = (gelar && gelar !== '-') ? `<span class="${gelarClass}" style="font-size:0.64rem; padding:1px 7px;">${escapeHTML(gelar)}</span>` : '';
+                title.innerHTML = renderPlayerNameWithBox(member, nameClass, name, 'font-size:0.92rem;') + gelarHTML;
                 const subtitle = document.createElement('small');
                 subtitle.textContent = lastMessage ? String(lastMessage.text || 'Pesan').slice(0, 54) : 'Teman · Chat pribadi';
                 copy.append(title, subtitle);
@@ -572,7 +607,7 @@
                 meta.appendChild(time);
                 if (own && key === lastOwn) {
                     const status = document.createElement('small');
-                    status.className = 'private-chat-delivery-status';
+                    status.className = 'private-chat-delivery-status' + (message.readAt && !message._sending ? ' is-read' : '');
                     status.textContent = message._sending ? 'Mengirim' : (message.readAt ? 'Dibaca' : 'Terkirim');
                     meta.appendChild(status);
                 }

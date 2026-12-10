@@ -1,6 +1,138 @@
 // Ruang Mabar module: 01-member-and-loan-system.js
 // Keep this file loaded in the order declared in index.html.
-        // ABSEN ADMIN
+        // ABSEN HARIAN MEMBER — tanggal dan reset mengikuti zona waktu Asia/Jakarta.
+        let dailyAttendanceServerTimeOffset = 0;
+        let dailyAttendanceCountdownTimer = null;
+        let dailyAttendanceSubmitting = false;
+        const dailyAttendanceDateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+        });
+
+        database.ref('.info/serverTimeOffset').on('value', snapshot => {
+            dailyAttendanceServerTimeOffset = Number(snapshot.val() || 0);
+            updateDailyAttendanceStatus();
+        });
+
+        function getDailyAttendanceJakartaParts(timestamp = Date.now() + dailyAttendanceServerTimeOffset) {
+            return Object.fromEntries(
+                dailyAttendanceDateTimeFormatter.formatToParts(new Date(timestamp))
+                    .filter(part => part.type !== 'literal')
+                    .map(part => [part.type, part.value])
+            );
+        }
+
+        function getDailyAttendanceDateKey(timestamp = Date.now() + dailyAttendanceServerTimeOffset) {
+            const parts = getDailyAttendanceJakartaParts(timestamp);
+            return `${parts.year}-${parts.month}-${parts.day}`;
+        }
+
+        function getDailyAttendanceResetCountdown() {
+            const now = Date.now() + dailyAttendanceServerTimeOffset;
+            const parts = getDailyAttendanceJakartaParts(now);
+            // Asia/Jakarta menggunakan UTC+07:00 tanpa perubahan DST.
+            const nextMidnight = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) + 1) - (7 * 60 * 60 * 1000);
+            const remainingSeconds = Math.max(0, Math.ceil((nextMidnight - now) / 1000));
+            const hours = Math.floor(remainingSeconds / 3600);
+            const minutes = Math.floor((remainingSeconds % 3600) / 60);
+            const seconds = remainingSeconds % 60;
+            return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
+        }
+
+        function updateDailyAttendanceStatus() {
+            const button = document.getElementById('dailyAttendanceButton');
+            const countdown = document.getElementById('dailyAttendanceCountdown');
+            if (!button || !countdown) return;
+
+            countdown.textContent = getDailyAttendanceResetCountdown();
+            const memberKey = activeLoggedInMemberKey;
+            const member = memberKey ? globalMembersData[memberKey] : null;
+            if (!memberKey || !member) {
+                button.disabled = dailyAttendanceSubmitting;
+                button.textContent = '📅 Absen Harian';
+                return;
+            }
+
+            const alreadyCheckedIn = member.dailyAttendanceDate === getDailyAttendanceDateKey();
+            button.disabled = alreadyCheckedIn || dailyAttendanceSubmitting;
+            button.textContent = alreadyCheckedIn ? '✓ Sudah Absen Hari Ini' : '📅 Absen Harian';
+        }
+
+        async function claimDailyAttendance() {
+            if (dailyAttendanceSubmitting) return;
+            const memberKey = activeLoggedInMemberKey;
+            if (!memberKey || !globalMembersData[memberKey]) {
+                showResultPopup('Silakan login terlebih dahulu di tab Personalisasi untuk melakukan Absen Harian.');
+                return;
+            }
+
+            const today = getDailyAttendanceDateKey();
+            const member = globalMembersData[memberKey];
+            const dateRef = database.ref(`members/${memberKey}/dailyAttendanceDate`);
+            const previousDate = member.dailyAttendanceDate || null;
+            const boost = Math.max(1, Number(member.boost || 1));
+            const bonusDiamond = 100 * boost;
+            const bonusBintang = 1 * boost;
+
+            dailyAttendanceSubmitting = true;
+            updateDailyAttendanceStatus();
+            try {
+                // Transaksi hanya menyentuh satu field kecil, bukan seluruh profil member.
+                const claimResult = await dateRef.transaction(currentDate => {
+                    if (currentDate === today) return;
+                    return today;
+                }, undefined, false);
+
+                if (!claimResult.committed) {
+                    showResultPopup('Kamu sudah melakukan Absen Harian hari ini. Coba lagi setelah pukul 00.00 WIB.');
+                    return;
+                }
+
+                // Increment server-side menjaga saldo tetap akurat jika ada perubahan saldo bersamaan.
+                const updates = {};
+                updates[`members/${memberKey}/diamond`] = firebase.database.ServerValue.increment(bonusDiamond);
+                updates[`members/${memberKey}/bintang`] = firebase.database.ServerValue.increment(bonusBintang);
+                updates[`members/${memberKey}/level`] = firebase.database.ServerValue.increment(1);
+
+                try {
+                    await database.ref().update(updates);
+                } catch (rewardError) {
+                    // Lepaskan tanggal klaim hanya jika masih milik proses ini agar bisa dicoba ulang.
+                    await dateRef.transaction(currentDate => currentDate === today ? previousDate : currentDate, undefined, false).catch(rollbackError => {
+                        console.error('Tanggal absen gagal dipulihkan:', rollbackError);
+                    });
+                    throw rewardError;
+                }
+
+                // Perbarui cache lokal secara ringan. Listener Firebase menangani render profil/quest.
+                const updatedMember = {
+                    ...member,
+                    dailyAttendanceDate: today,
+                    diamond: Number(member.diamond || 0) + bonusDiamond,
+                    bintang: Number(member.bintang || 0) + bonusBintang,
+                    level: Number(member.level || 1) + 1
+                };
+                globalMembersData[memberKey] = updatedMember;
+                updateShopDiamondDisplay();
+                showResultPopup(`Absen Harian Berhasil!\nHadiah: +${bonusDiamond} Diamond\n+${bonusBintang} Bintang\n+1 Level\nBoost: ${boost}x`);
+            } catch (error) {
+                console.error('Gagal menyimpan Absen Harian:', error);
+                showResultPopup('Absen Harian gagal disimpan. ' + (error?.message || 'Periksa koneksi dan izin Firebase, lalu coba lagi.'));
+            } finally {
+                dailyAttendanceSubmitting = false;
+                updateDailyAttendanceStatus();
+            }
+        }
+
+        function startDailyAttendanceCountdown() {
+            if (dailyAttendanceCountdownTimer) return;
+            updateDailyAttendanceStatus();
+            dailyAttendanceCountdownTimer = setInterval(updateDailyAttendanceStatus, 1000);
+        }
+
+        startDailyAttendanceCountdown();
+
+        // ABSEN GRUP / ADMIN — hadiah tetap, tidak dikalikan Boost.
         function triggerAbsen() {
             const selectedKey = document.getElementById('adminAbsenMemberSelect')?.value;
             if (!selectedKey) {
@@ -17,9 +149,8 @@
                 return;
             }
 
-            const boost = Math.max(0, Number(member.boost || 1));
-            const bonusDiamond = 100 * boost;
-            const bonusBintang = 1 * boost;
+            const bonusDiamond = 100;
+            const bonusBintang = 1;
             const bonusLevel = 1;
 
             const updates = {};
@@ -28,7 +159,7 @@
             updates[`members/${selectedKey}/bintang`] = Number(member.bintang || 0) + bonusBintang;
             updates[`members/${selectedKey}/level`] = Number(member.level || 1) + bonusLevel;
 
-            alert(`🎉 Absen Berhasil!\n\nMember: ${member.nama || 'Member'}\nHadiah: +${bonusDiamond} 💎 Diamond\n+${bonusBintang} ⭐ Bintang\n+${bonusLevel} Level\nBoost: ${boost}x`);
+            alert(`🎉 Absen Grup Berhasil!\n\nMember: ${member.nama || 'Member'}\nHadiah: +${bonusDiamond} 💎 Diamond\n+${bonusBintang} ⭐ Bintang\n+${bonusLevel} Level\nTanpa Boost.`);
             database.ref().update(updates).catch(err => {
                 alert("Absen gagal disimpan: " + (err.message || "Terjadi kesalahan."));
             });

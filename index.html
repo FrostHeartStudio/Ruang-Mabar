@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     
 <link rel="stylesheet" href="00-base.css">
 <link rel="stylesheet" href="01-ordered-overrides.css">
@@ -378,7 +379,7 @@
                 <div id="member-personal-profile-card"></div>
             </div>
             <div class="card-box">
-                <div class="personal-login-heading"><h3 style="margin:0;color:#0f172a;">🔑 Login Member</h3><button type="button" id="personalizationFaqButton" class="loan-faq-button" style="display:none;" onclick="openPersonalizationFaq()" aria-label="FAQ Personalisasi" title="FAQ Personalisasi">?</button></div>
+                <div class="personal-login-heading"><h3 style="margin:0;color:#0f172a;">🔑 Login Member</h3><div class="personal-login-heading-actions"><button type="button" id="personalizationIndexButton" class="personalization-index-button" style="display:none;" onclick="openPersonalizationIndex()" aria-label="Buka Index item" title="Index item"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></svg></button><button type="button" id="personalizationFaqButton" class="loan-faq-button" style="display:none;" onclick="openPersonalizationFaq()" aria-label="FAQ Personalisasi" title="FAQ Personalisasi">?</button></div></div>
                 
                 <div id="member-login-box">
                     <div class="form-group">
@@ -774,12 +775,28 @@
             <section><h3>Fungsi fitur-fitur yang ada</h3><ul>
                 <li><strong>Hiasan:</strong> mengatur gelar, hiasan nama, kotak nama, hiasan profil, hiasan detail profil, lencana, dan item yang ditampilkan di galeri.</li>
                 <li><strong>Edit Informasi:</strong> mengatur foto profil, nama member, bio, game kesukaan, serta mengganti sandi/PIN akun.</li>
-                <li><strong>Inventory:</strong> melihat koleksi item yang sudah dimiliki akun.</li>
+                <li><strong>Inventory:</strong> melihat daftar koleksi yang sudah dimiliki akun.</li>
+                <li><strong>Index:</strong> melihat katalog item PRM berdasarkan kategori, mengecek item yang sudah dimiliki, dan membuka preview melalui ikon mata.</li>
             </ul></section>
-            <section><h3>Gimana cara dapetin Hiasan?</h3><p>Hiasan bisa didapatkan dengan membeli item yang tersedia di Shop Resmi menggunakan Diamond, atau membeli hiasan yang dijual member lain melalui Marketplace. Beberapa hiasan juga dapat tersedia sebagai hadiah event atau program khusus Ruang Mabar.</p></section>
+            <section><h3>Apa fungsi Index?</h3><p>Index adalah katalog pajangan item hiasan yang tersedia di Shop Resmi PRM, khusus Hiasan Nama, Kotak Nama, Hiasan Profil, dan Hiasan Detail Profil. Item dikelompokkan berdasarkan jenisnya. Ikon centang di samping nama menandakan item sudah dimiliki akun, sedangkan ikon mata digunakan untuk melihat preview item.</p></section>
+            <section><h3>Bagaimana cara menggunakan fitur Friends?</h3><ul>
+                <li><strong>Menambahkan teman:</strong> buka profil player lalu tekan tombol ikon orang dengan tanda plus. Permintaan pertemanan akan dikirim ke player tersebut.</li>
+                <li><strong>Permintaan terkirim:</strong> tombol akan berubah menjadi ikon minus. Tekan lagi untuk membatalkan permintaan yang masih menunggu.</li>
+                <li><strong>Menerima atau menolak:</strong> player yang menerima permintaan bisa membuka tab Pesan, lalu memilih Terima atau Tolak.</li>
+                <li><strong>Daftar teman:</strong> setelah permintaan diterima, kalian masuk ke daftar teman masing-masing. Di Personalisasi &gt; Friends, kamu bisa melihat profil teman atau menghapusnya dari daftar.</li>
+                <li><strong>Chat pribadi:</strong> teman yang sudah terhubung bisa dipilih dari daftar Chat Pribadi untuk mulai mengirim pesan.</li>
+            </ul><p class="faq-note">Menghapus teman akan menghapus hubungan pertemanan dari kedua akun. Permintaan yang belum diterima bukan berarti sudah berteman.</p></section>
+            <section><h3>Gimana cara dapetin Hiasan?</h3><p>Hiasan bisa didapatkan melalui Shop Resmi menggunakan Diamond, Marketplace, atau hadiah event dan program khusus Ruang Mabar. Ketersediaan dan masa berlaku setiap item mengikuti informasi yang ditampilkan pada item tersebut.</p></section>
             <section><h3>Apa itu masa berlaku (Trial)?</h3><p>Masa berlaku adalah batas waktu penggunaan item. Item Trial hanya bisa digunakan selama durasi yang tercantum. Jika waktunya habis, item akan otomatis dilepas dari profil dan dihapus dari koleksi aktif. Item permanen tidak memiliki batas waktu. Jika durasi item yang sama ditambahkan lagi saat masih aktif, waktunya akan diperpanjang.</p></section>
         </div>
         <div class="loan-faq-footer"><button type="button" class="btn-action" onclick="document.getElementById('personalizationFaqDialog').close()">Mengerti</button></div>
+    </dialog>
+
+    <dialog id="personalizationIndexDialog" class="loan-faq-dialog personalization-index-dialog" aria-labelledby="personalizationIndexTitle">
+        <div class="loan-faq-header"><h2 id="personalizationIndexTitle">Index</h2><button type="button" class="loan-faq-close" onclick="document.getElementById('personalizationIndexDialog').close()" aria-label="Tutup Index">×</button></div>
+        <div class="personalization-index-legend"><span><strong>✓</strong> Sudah dimiliki</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6.2 9.8-6.2 9.8 6.2 9.8 6.2-3.5 6.2-9.8 6.2S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Preview item</span></div>
+        <div id="personalizationIndexContent" class="personalization-index-content" aria-live="polite"><div class="empty-notice">Memuat katalog item...</div></div>
+        <div class="loan-faq-footer"><button type="button" class="btn-action" onclick="document.getElementById('personalizationIndexDialog').close()">Tutup Index</button></div>
     </dialog>
 
     <dialog id="bankLoanFaqDialog" class="loan-faq-dialog" aria-labelledby="bankLoanFaqTitle">
@@ -988,7 +1005,6 @@
 
     <dialog id="arcadeExitConfirmDialog" class="arcade-exit-dialog" aria-labelledby="arcadeExitConfirmTitle" onclose="clearArcadeExitDestination()">
         <div class="arcade-exit-dialog-content">
-            <div class="arcade-exit-dialog-icon" aria-hidden="true">↗</div>
             <h2 id="arcadeExitConfirmTitle">Konfirmasi Keluar</h2>
             <p id="arcadeExitConfirmMessage">Yakin Ingin keluar dari Profil Ruang Mabar dan ke website ini?</p>
             <div class="arcade-exit-dialog-actions">
@@ -1049,6 +1065,8 @@
                 <div id="admin-gamepass-access-sec" style="display:block;margin-bottom:18px;padding:14px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;">
                     <p style="margin:0 0 12px;color:#334155;font-size:.9rem;line-height:1.5;">Kamu membutuhkan Akses admin untuk masuk kesini dan akses hanya di berikan oleh owner</p>
                     <button type="button" class="btn-action" onclick="enterAdminGamepassRoom()">Masuk ke Ruang Admin</button>
+                    <button type="button" id="dailyAttendanceButton" class="btn-action" style="margin-top:10px;background:linear-gradient(135deg,#0f766e,#0d9488);" onclick="claimDailyAttendance()">📅 Absen Harian</button>
+                    <p id="dailyAttendanceCountdown" role="status" aria-live="polite" style="margin:9px 2px 0;color:#475569;font-size:.82rem;line-height:1.5;text-align:center;">00:00:00</p>
                 </div>
 
                 <div id="admin-panel-sec" style="display: none;">
@@ -1064,7 +1082,7 @@
                     <div class="admin-category-stage" id="adminCategoryStage">
                         <section class="admin-category-panel is-active" role="tabpanel" id="admin-category-panel-1" aria-labelledby="admin-category-tab-1"><div class="admin-category-heading"><h3>📅 Absen & Arcade</h3><p>Absen member dan tautkan permainan Arcade.</p></div>                    <div style="background: #eff6ff; padding: 14px; border-radius: 10px; border: 1px solid #3b82f6; margin-bottom: 20px;">
                         <h4 style="margin-bottom: 6px; color: #1e40af;">📅 Menu Absen Harian Anggota</h4>
-                        <p style="font-size: 0.8rem; color: #1e3a8a; margin-bottom: 10px;">Pilih member lalu lakukan absen. Hadiah dasar +100 💎, +1 ⭐, dan +1 Level, lalu Diamond dan Bintang dikalikan Boost member.</p>
+                        <p style="font-size: 0.8rem; color: #1e3a8a; margin-bottom: 10px;">Pilih member untuk mencatat absen grup. Hadiah tetap +100 💎, +1 ⭐, dan +1 Level tanpa dikalikan Boost.</p>
                         <div class="form-group" style="margin-bottom:10px;">
                             <label>Pilih Nama Member:</label>
                             <select id="adminAbsenMemberSelect"></select>

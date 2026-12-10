@@ -1,21 +1,27 @@
 // Ruang Mabar module: 00-core-and-shared-state.js
 // Keep this file loaded in the order declared in index.html.
 
-      const firebaseConfig = {
-            apiKey: "AIzaSyAXQMFgzDyTPiZpcTQiCyDtSGJrmplm47A",
-            authDomain: "server-fhs.firebaseapp.com",
-            databaseURL: "https://server-fhs-default-rtdb.asia-southeast1.firebasedatabase.app",
-            projectId: "server-fhs",
-            storageBucket: "server-fhs.firebasestorage.app",
-            messagingSenderId: "914463990421",
-            appId: "1:914463990421:web:787bdf227136ffb7e1319c",
-            measurementId: "G-LPETHGY0L3"
-        };
+      // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAXQMFgzDyDTpIzcQTiCyDtSGJrmplm47A",
+  authDomain: "server-fhs.firebaseapp.com",
+  databaseURL: "https://server-fhs-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "server-fhs",
+  storageBucket: "server-fhs.firebasestorage.app",
+  messagingSenderId: "914463990421",
+  appId: "1:914463990421:web:787bdf227136ffb7e1319c",
+  measurementId: "G-LPETHGY0L3"
+};
         
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
         const database = firebase.database();
+        const auth = firebase.auth();
+        const authPersistenceReady = auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error => {
+            console.error('Firebase Auth gagal mengatur sesi lokal:', error);
+            throw error;
+        });
         const membersRef = database.ref('members');
         const shopRef = database.ref('shop');
         const buildingShopRef = database.ref('buildingShop');

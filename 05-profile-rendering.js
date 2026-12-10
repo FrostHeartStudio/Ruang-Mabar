@@ -58,7 +58,8 @@
 
         function filterAndRenderMembers() {
             const memberList = document.getElementById('member-list');
-            memberList.innerHTML = '';
+            if (!memberList) return;
+            const existingCards = new Map(Array.from(memberList.children).map(card => [card.dataset.memberKey, card]).filter(([key]) => !!key));
 
             const searchQuery = (document.getElementById('searchProfileInput').value || '').toLowerCase().trim();
 
@@ -72,7 +73,7 @@
             });
 
             sortedMemberKeys.forEach((key) => {
-                const item = globalMembersData[key];
+                const item = getMemberRenderData(globalMembersData[key]);
                 const nama = (item.nama || '').toLowerCase();
 
                 if (searchQuery && !nama.includes(searchQuery)) return;
@@ -161,9 +162,19 @@
                     durationItemsCardHTML += `<div style="font-size:0.8rem;font-weight:700;margin-top:4px;display:flex;align-items:center;gap:4px;"><span class="${shinyClass}">${emoji} ${escapeHTML(itemName)}: ${timeStr}</span></div>`;
                 });
 
+                const renderSignature = JSON.stringify(item);
+                const previousCard = existingCards.get(key) || null;
+                if (previousCard && previousCard.dataset.renderSignature === renderSignature) {
+                    memberList.appendChild(previousCard);
+                    existingCards.delete(key);
+                    return;
+                }
+
                 const card = document.createElement('div');
                 card.className = decorClass;
                 card.dataset.memberKey = key;
+                card.dataset.renderSignature = renderSignature;
+                card.dataset.decorationId = item.hiasanProfil || '';
                 card.innerHTML = `
                     <button type="button" class="btn-profile-detail" title="Lihat Detail Profil" aria-label="Lihat Detail Profil">ℹ</button>
                     <button type="button" class="btn-profile-gallery" title="Galeri / Pajangan Player" aria-label="Galeri / Pajangan Player">🖼️</button>
@@ -182,9 +193,24 @@
                     </div>
                     ${durationItemsCardHTML ? `<div style="margin-top: 8px;">${durationItemsCardHTML}</div>` : ''}
                 `;
-                applyNewProfileDecorationEffects(card, item.hiasanProfil);
+
+                // Jika isi profil berubah tetapi preset hiasannya sama, pakai ulang
+                // layer efek yang sudah hidup agar animasi tidak dimulai dari nol.
+                let reusedEffectLayer = false;
+                if (previousCard && previousCard.dataset.decorationId === card.dataset.decorationId) {
+                    previousCard.querySelectorAll(':scope > .rm-decoration-shine, :scope > .rm-decoration-particles, :scope > .rm-profile-cracks').forEach(layer => {
+                        card.appendChild(layer);
+                        reusedEffectLayer = true;
+                    });
+                }
+                if (!reusedEffectLayer) applyNewProfileDecorationEffects(card, item.hiasanProfil);
+                if (previousCard) {
+                    existingCards.delete(key);
+                    previousCard.remove();
+                }
                 memberList.appendChild(card);
             });
+            existingCards.forEach(card => card.remove());
             if (!isRefreshingPersonalProfilePreview) refreshMemberPersonalProfilePreview();
         }
 

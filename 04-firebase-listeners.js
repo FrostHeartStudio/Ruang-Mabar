@@ -1,5 +1,47 @@
 // Ruang Mabar module: 04-firebase-listeners.js
 // Keep this file loaded in the order declared in index.html.
+        // Snapshot konfigurasi hiasan disimpan terpisah dari data profil utama.
+        // Cache hanya berisi ID preset/teks, bukan HTML mentah dari Firebase.
+        function buildMemberDecorationRenderCache(member) {
+            const settings = {
+                hiasanNama: String(member?.hiasanNama || 'default'),
+                kotakNama: String(member?.kotakNama || 'default'),
+                hiasanProfil: String(member?.hiasanProfil || 'default'),
+                hiasanDetailProfil: String(member?.hiasanDetailProfil || 'default'),
+                gelar: String(member?.gelar || '-')
+            };
+            return { version: 1, signature: JSON.stringify(settings), settings };
+        }
+
+        function getMemberRenderData(member) {
+            if (!member || typeof member !== 'object') return {};
+            const cache = member.hiasanRenderCache;
+            const current = buildMemberDecorationRenderCache(member);
+            const cachedSettings = cache && cache.settings ? {
+                hiasanNama: String(cache.settings.hiasanNama || 'default'),
+                kotakNama: String(cache.settings.kotakNama || 'default'),
+                hiasanProfil: String(cache.settings.hiasanProfil || 'default'),
+                hiasanDetailProfil: String(cache.settings.hiasanDetailProfil || 'default'),
+                gelar: String(cache.settings.gelar || '-')
+            } : null;
+            if (cache && cache.version === 1 && cachedSettings && cache.signature === current.signature && cache.signature === JSON.stringify(cachedSettings)) {
+                return { ...member, ...cachedSettings };
+            }
+            return member;
+        }
+
+        function syncOwnMemberDecorationRenderCache(memberKey) {
+            if (!memberKey || memberKey !== activeLoggedInMemberKey) return;
+            const member = globalMembersData && globalMembersData[memberKey];
+            if (!member) return;
+            const nextCache = buildMemberDecorationRenderCache(member);
+            if (member.hiasanRenderCache?.signature === nextCache.signature && member.hiasanRenderCache?.version === nextCache.version) return;
+            member.hiasanRenderCache = nextCache;
+            database.ref('members/' + memberKey + '/hiasanRenderCache').set(nextCache).catch(error => {
+                console.warn('Cache render hiasan belum tersimpan ke Firebase:', error);
+            });
+        }
+
         // LISTENERS FIREBASE
            membersRef.on('value', (snapshot) => {
             document.getElementById('loading-profil').style.display = 'none';
@@ -25,6 +67,18 @@
                 lastKnownMemberStars[starMemberKey] = newStars;
             }
             globalMembersData = nextMembersData;
+
+            // Update absen harian hanya mengubah tanggal, Diamond, Bintang, dan Level.
+            // Hindari merender ulang seluruh daftar member saat proses klaim sedang berjalan.
+            if (typeof dailyAttendanceSubmitting !== 'undefined' && dailyAttendanceSubmitting) {
+                updateShopDiamondDisplay();
+                if (typeof updateBuildingShopDiamondDisplay === 'function') updateBuildingShopDiamondDisplay();
+                if (typeof updateDailyAttendanceStatus === 'function') updateDailyAttendanceStatus();
+                if (typeof renderQuestUI === 'function') renderQuestUI();
+                return;
+            }
+
+            if (typeof restoreMemberAuthSession === 'function') restoreMemberAuthSession();
             if (typeof renderPersonalFriends === 'function') renderPersonalFriends();
             if (typeof renderPrivateChatFriends === 'function') renderPrivateChatFriends();
             if (typeof renderFriendRequests === 'function') renderFriendRequests();
@@ -40,6 +94,9 @@
                 }
                 syncMemberHighestStats(k, m);
             });
+
+            // Hanya pemilik yang menyimpan snapshot konfigurasi hiasannya sendiri.
+            syncOwnMemberDecorationRenderCache(activeLoggedInMemberKey);
             if (document.getElementById('tab-leaderboard')?.classList.contains('active')) renderLeaderboard();
 
             const selectSelf = document.getElementById('selectMemberSelf');
@@ -73,6 +130,7 @@
             const savedMemberKey = localStorage.getItem('ruangMabarLoggedInMemberKey');
             if (savedMemberKey && globalMembersData[savedMemberKey]) {
                 activeLoggedInMemberKey = savedMemberKey;
+                syncOwnMemberDecorationRenderCache(savedMemberKey);
                 if (typeof startFriendInboxListeners === 'function') startFriendInboxListeners(savedMemberKey);
                 if (typeof renderChats === 'function') renderChats();
                 const savedMember = globalMembersData[savedMemberKey];
@@ -80,6 +138,8 @@
                 if (savedSelect) savedSelect.value = savedMember.nama || savedMember.username || '';
                 document.getElementById('member-login-box').style.display = 'none';
                 document.getElementById('member-edit-box').style.display = 'block';
+                const indexButton = document.getElementById('personalizationIndexButton');
+                if (indexButton) indexButton.style.display = 'grid';
                 const faqButton = document.getElementById('personalizationFaqButton');
                 if (faqButton) faqButton.style.display = 'grid';
                 document.getElementById('member-personal-profile-preview').style.display = 'block';
@@ -96,6 +156,7 @@
                 localStorage.removeItem('ruangMabarLoggedInMemberKey');
                 activeLoggedInMemberKey = null;
             } else if (activeLoggedInMemberKey && globalMembersData[activeLoggedInMemberKey]) {
+                syncOwnMemberDecorationRenderCache(activeLoggedInMemberKey);
                 updateMemberPersonalView(globalMembersData[activeLoggedInMemberKey]);
             }
 
@@ -207,6 +268,7 @@
             globalMarketplaceData = snapshot.exists() ? snapshot.val() : {};
             renderMarketplace();
             refreshMarketplaceDiamond();
+            if (document.getElementById('personalizationIndexDialog')?.open && typeof renderPersonalizationIndex === 'function') renderPersonalizationIndex();
         });
 
         codesRef.on('value', (snapshot) => {

@@ -303,7 +303,7 @@
                 if (!claimedObj || !quest || !quest.done || claimedObj[claimKey]) return;
                 const currentDiamond = Number(member.diamond ?? 0);
                 const diamondReward = questSafeInteger(quest.diamond);
-                if (!Number.isSafeInteger(currentDiamond) || currentDiamond < 0 || !Number.isSafeInteger(currentDiamond + diamondReward)) return;
+                if (!Number.isSafeInteger(currentDiamond) || !Number.isSafeInteger(currentDiamond + diamondReward)) return;
                 let nextStars = null;
                 if (quest.star) {
                     const currentStars = Number(member.bintang ?? 0), starReward = questSafeInteger(quest.star);

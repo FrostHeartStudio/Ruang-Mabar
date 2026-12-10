@@ -792,71 +792,176 @@
             displays.forEach(display => { display.textContent = text; });
         }
 
+        function normalizeMemberAccountName(value) {
+            return String(value ?? '').trim().normalize('NFKC').toLocaleLowerCase('id-ID');
+        }
+
+        function getMemberAuthEmail(value) {
+            const localPart = normalizeMemberAccountName(value)
+                .replace(/[^a-z0-9._-]+/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/\.{2,}/g, '.')
+                .replace(/^[._-]+|[._-]+$/g, '');
+            if (!localPart || localPart.length > 64) return null;
+            return `${localPart}@ruangmabar.rm`;
+        }
+
+        function findMemberKeyByAccountName(members, enteredName) {
+            const normalizedInput = normalizeMemberAccountName(enteredName);
+            return Object.keys(members || {}).find(key => {
+                const member = members[key] || {};
+                return [member.nama, member.username, member.userName, member.name]
+                    .filter(value => value !== undefined && value !== null)
+                    .some(value => normalizeMemberAccountName(value) === normalizedInput);
+            }) || null;
+        }
+
+        function activateMemberSession(memberKey, member, showWelcome = false, enteredName = '') {
+            if (!memberKey || !member) return;
+            if (activeLoggedInMemberKey === memberKey && document.getElementById('member-edit-box')?.style.display === 'block') return;
+            const expiredVipUpdates = {};
+            clearExpiredVipPlusState(expiredVipUpdates, memberKey, member);
+            if (Object.keys(expiredVipUpdates).length) database.ref().update(expiredVipUpdates);
+            activeLoggedInMemberKey = memberKey;
+            startFriendInboxListeners(memberKey);
+            activeMemberActivityStatus = getActivityStatusForTab(getCurrentActiveTab());
+            if (typeof renderChats === 'function') renderChats();
+            setMemberOnlineStatus(memberKey, true);
+            lastKnownMemberStars[memberKey] = Number(member.bintang || 0);
+            recordQuestLogin(memberKey);
+            startQuestTimeTracking();
+            document.getElementById('member-login-box').style.display = 'none';
+            document.getElementById('member-edit-box').style.display = 'block';
+            const indexButton = document.getElementById('personalizationIndexButton');
+            if (indexButton) indexButton.style.display = 'grid';
+            const faqButton = document.getElementById('personalizationFaqButton');
+            if (faqButton) faqButton.style.display = 'grid';
+            document.getElementById('member-personal-profile-preview').style.display = 'block';
+            updateMemberPersonalView(member);
+            switchPersonalPanel('hiasan');
+            updateShopDiamondDisplay();
+            refreshMemberPersonalProfilePreview();
+            if (showWelcome) showResultPopup(`Selamat datang kembali, ${member.nama || member.username || enteredName}!`);
+        }
+
+        let memberAuthStateResolved = false;
+        let currentMemberAuthUser = null;
+
+        function restoreMemberAuthSession() {
+            if (!memberAuthStateResolved || !currentMemberAuthUser || !globalMembersData) return;
+            const memberKey = Object.keys(globalMembersData).find(key => globalMembersData[key]?.authUid === currentMemberAuthUser.uid);
+            if (memberKey) activateMemberSession(memberKey, globalMembersData[memberKey]);
+        }
+
+        auth.onAuthStateChanged(user => {
+            currentMemberAuthUser = user;
+            memberAuthStateResolved = true;
+            if (user) {
+                restoreMemberAuthSession();
+            } else if (activeLoggedInMemberKey) {
+                logoutMember(true, true);
+            } else {
+                localStorage.removeItem('ruangMabarLoggedInMemberKey');
+            }
+        });
+
+        function showFirebaseIssuePopup(error, stage = 'menghubungkan akun') {
+            const code = String(error?.code || '');
+            const messages = {
+                'auth/invalid-credential': 'Nama akun atau password Firebase tidak cocok.',
+                'auth/wrong-password': 'Password Firebase tidak cocok dengan akun ini.',
+                'auth/user-not-found': 'Identitas login Firebase untuk akun ini tidak ditemukan.',
+                'auth/email-already-in-use': 'ID login sudah digunakan oleh akun Firebase lain.',
+                'auth/operation-not-allowed': 'Metode Email/Password belum diaktifkan di Firebase Authentication.',
+                'auth/too-many-requests': 'Terlalu banyak percobaan login. Tunggu beberapa saat lalu coba lagi.',
+                'auth/network-request-failed': 'Koneksi ke Firebase terputus. Periksa internet lalu coba lagi.',
+                'PERMISSION_DENIED': 'Firebase Realtime Database menolak akses ke data member.'
+            };
+            const explanation = messages[code] || String(error?.message || 'Firebase tidak dapat menyelesaikan proses login.');
+            showResultPopup(`Login gagal pada tahap: ${stage}.\n${explanation}${code ? `\nKode: ${code}` : ''}`);
+        }
+
         async function loginMember() {
             const enteredName = document.getElementById('selectMemberSelf').value.trim();
-            const pin = document.getElementById('inputMemberPin').value.trim();
+            const enteredPassword = document.getElementById('inputMemberPin').value;
+            if (!enteredName) return showResultPopup('Masukkan nama pengguna terlebih dahulu.');
+            if (!enteredPassword) return showResultPopup('Masukkan password terlebih dahulu.');
 
-            if (!enteredName) { alert("Masukkan nama pengguna terlebih dahulu!"); return; }
-            if (!pin) { alert("Masukkan Sandi / PIN!"); return; }
-
-            let memberKey = null;
-            let m = null;
+            let firebaseStage = 'menyiapkan sesi login';
             try {
-                // Ambil data terbaru langsung dari Firebase agar login tidak bergantung
-                // pada cache globalMembersData yang mungkin belum selesai tersinkron.
+                await authPersistenceReady;
+                firebaseStage = 'membaca data member dari Realtime Database';
                 const freshSnapshot = await membersRef.once('value');
                 const freshMembers = freshSnapshot.val() || {};
                 globalMembersData = freshMembers;
+                const memberKey = findMemberKeyByAccountName(freshMembers, enteredName);
+                const member = memberKey && freshMembers[memberKey];
+                if (!memberKey || !member) return showResultPopup('Akun tidak ditemukan. Periksa kembali nama akun.');
 
-                const normalizedInput = enteredName.toLocaleLowerCase('id-ID');
-                memberKey = Object.keys(freshMembers).find(key => {
-                    const member = freshMembers[key] || {};
-                    // Periksa kedua field secara terpisah. Akun lama bisa memiliki
-                    // nama tampilan berbeda dari username aslinya.
-                    const names = [member.nama, member.username, member.userName, member.name]
-                        .filter(value => value !== undefined && value !== null)
-                        .map(value => String(value).trim().toLocaleLowerCase('id-ID'));
-                    return names.includes(normalizedInput);
+                const accountName = member.username || member.nama || member.userName || member.name || enteredName;
+                const authEmail = getMemberAuthEmail(accountName);
+                if (!authEmail) return showResultPopup('Nama akun tidak bisa digunakan sebagai ID login. Hubungi admin.');
+                const emailOwnedByAnotherMember = Object.keys(freshMembers).some(key => {
+                    if (key === memberKey) return false;
+                    const otherMember = freshMembers[key] || {};
+                    const otherName = otherMember.username || otherMember.nama || otherMember.userName || otherMember.name;
+                    return otherName && getMemberAuthEmail(otherName) === authEmail;
                 });
-                if (memberKey) m = freshMembers[memberKey];
+                if (emailOwnedByAnotherMember) return showResultPopup('ID login akun bertabrakan dengan akun member lain. Hubungi admin.');
+
+                let authCredential;
+                if (member.authUid) {
+                    firebaseStage = 'memverifikasi password akun migrasi di Firebase Authentication';
+                    authCredential = await auth.signInWithEmailAndPassword(authEmail, enteredPassword);
+                    if (authCredential.user.uid !== member.authUid) {
+                        await auth.signOut();
+                        return showResultPopup('UID Firebase tidak cocok dengan data member. Hubungi admin sebelum mencoba lagi.');
+                    }
+                } else {
+                    const legacyPassword = String(member.pin ?? '1234');
+                    if (enteredPassword !== legacyPassword) return showResultPopup('Password akun lama salah.');
+
+                    let passwordForAuth = enteredPassword;
+                    if (passwordForAuth.length < 8) {
+                        const newPassword = prompt('Akun lama perlu migrasi ke Firebase Authentication. Buat password baru minimal 8 karakter:');
+                        if (newPassword === null) return;
+                        if (newPassword.length < 8) return showResultPopup('Password baru minimal 8 karakter. Login kembali untuk mencoba.');
+                        const confirmPassword = prompt('Ulangi password baru:');
+                        if (confirmPassword === null) return;
+                        if (newPassword !== confirmPassword) return showResultPopup('Konfirmasi password tidak cocok.');
+                        passwordForAuth = newPassword;
+                    }
+
+                    try {
+                        firebaseStage = 'membuat identitas Firebase untuk akun lama';
+                        authCredential = await auth.createUserWithEmailAndPassword(authEmail, passwordForAuth);
+                    } catch (createError) {
+                        if (createError.code !== 'auth/email-already-in-use') throw createError;
+                        firebaseStage = 'memverifikasi identitas Firebase yang sudah terdaftar';
+                        authCredential = await auth.signInWithEmailAndPassword(authEmail, passwordForAuth);
+                    }
+
+                    firebaseStage = 'menautkan identitas Firebase ke data member';
+                    const authUpdates = {};
+                    authUpdates[`members/${memberKey}/authUid`] = authCredential.user.uid;
+                    authUpdates[`members/${memberKey}/pin`] = null;
+                    authUpdates[`members/${memberKey}/authMigratedAt`] = Date.now();
+                    if (!member.username) authUpdates[`members/${memberKey}/username`] = accountName;
+                    await database.ref().update(authUpdates);
+                    member.authUid = authCredential.user.uid;
+                    if (!member.username) member.username = accountName;
+                    delete member.pin;
+                }
+
+                document.getElementById('inputMemberPin').value = '';
+                activateMemberSession(memberKey, member, true, enteredName);
             } catch (error) {
-                console.error('Gagal mengambil data akun untuk login:', error);
-                alert('Tidak bisa memuat data akun. Periksa koneksi Firebase lalu coba lagi.');
-                return;
-            }
-
-            if (!memberKey || !m) { alert("Akun tidak ditemukan. Silakan periksa kembali nama akun."); return; }
-
-            const storedPin = String(m.pin ?? '1234');
-            if (pin === storedPin) {
-                const expiredVipUpdates = {};
-                clearExpiredVipPlusState(expiredVipUpdates, memberKey, m);
-                if (Object.keys(expiredVipUpdates).length) database.ref().update(expiredVipUpdates);
-                activeLoggedInMemberKey = memberKey;
-                startFriendInboxListeners(memberKey);
-                activeMemberActivityStatus = getActivityStatusForTab(getCurrentActiveTab());
-                if (typeof renderChats === 'function') renderChats();
-                localStorage.setItem('ruangMabarLoggedInMemberKey', memberKey);
-                setMemberOnlineStatus(memberKey, true);
-                lastKnownMemberStars[memberKey] = Number(m.bintang || 0);
-                recordQuestLogin(memberKey);
-                startQuestTimeTracking();
-                document.getElementById('member-login-box').style.display = 'none';
-                document.getElementById('member-edit-box').style.display = 'block';
-                const faqButton = document.getElementById('personalizationFaqButton');
-                if (faqButton) faqButton.style.display = 'grid';
-                document.getElementById('member-personal-profile-preview').style.display = 'block';
-                updateMemberPersonalView(m);
-                switchPersonalPanel('hiasan');
-                updateShopDiamondDisplay();
-                refreshMemberPersonalProfilePreview();
-                alert(`Selamat datang kembali, ${m.nama || m.username || enteredName}!`);
-            } else {
-                alert(" Sandi / PIN salah!");
+                console.error('Gagal login Firebase Auth:', { stage: firebaseStage, code: error?.code, error });
+                showFirebaseIssuePopup(error, firebaseStage);
             }
         }
 
-        function logoutMember() {
+        async function logoutMember(skipAuthSignOut = false, silent = false) {
             if (activeLoggedInMemberKey) setMemberOnlineStatus(activeLoggedInMemberKey, false);
             stopFriendInboxListeners();
             if (questTimeTicker) { clearInterval(questTimeTicker); questTimeTicker = null; }
@@ -868,13 +973,19 @@
             updateShopDiamondDisplay();
             document.getElementById('member-login-box').style.display = 'block';
             document.getElementById('member-edit-box').style.display = 'none';
+            const indexButton = document.getElementById('personalizationIndexButton');
+            if (indexButton) indexButton.style.display = 'none';
             const faqButton = document.getElementById('personalizationFaqButton');
             if (faqButton) faqButton.style.display = 'none';
             document.getElementById('member-personal-profile-preview').style.display = 'none';
             const personalProfileCard = document.getElementById('member-personal-profile-card');
             if (personalProfileCard) personalProfileCard.innerHTML = '';
             document.getElementById('inputMemberPin').value = '';
-            alert("🔒 Berhasil keluar.");
+            if (!skipAuthSignOut) {
+                try { await auth.signOut(); }
+                catch (error) { console.error('Gagal mengakhiri sesi Firebase Auth:', error); }
+            }
+            if (!silent) showResultPopup('Berhasil keluar.');
         }
 
         function saveSelfProfile() {

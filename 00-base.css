@@ -1038,16 +1038,17 @@
         .arcade-page { display:flex; flex-direction:column; gap:14px; }
         .arcade-page-heading { margin-bottom:0; }
         .arcade-category-view { margin-top:0; }
-        .arcade-exit-dialog { width:min(92vw,390px); padding:0; border:1px solid #cbd5e1; border-radius:20px; color:#0f172a; box-shadow:0 24px 60px rgba(15,23,42,.28); }
+        .arcade-exit-dialog { position:fixed; inset:0; margin:auto; width:min(92vw,390px); max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); padding:0; border:1px solid #cbd5e1; border-radius:20px; color:#0f172a; box-shadow:0 24px 60px rgba(15,23,42,.28); overflow:auto; }
         .arcade-exit-dialog::backdrop { background:rgba(15,23,42,.62); backdrop-filter:blur(4px); overflow:hidden; overscroll-behavior:contain; }
-        .arcade-exit-dialog-content { padding:24px; text-align:center; }
-        .arcade-exit-dialog-icon { width:48px; height:48px; display:grid; place-items:center; margin:0 auto 12px; border-radius:15px; background:#eef2ff; color:#4338ca; font-size:1.5rem; font-weight:800; }
-        .arcade-exit-dialog h2 { margin:0 0 9px; font-size:1.12rem; }
+        .arcade-exit-dialog-content { padding:25px 24px 24px; text-align:center; background:radial-gradient(ellipse at 10% 0%,rgba(191,219,254,.7),transparent 48%),linear-gradient(145deg,#fff,#f8fafc 58%,#eef2ff); }
+        .arcade-exit-dialog h2 { margin:0 0 11px; padding:0 0 12px; border-bottom:1px solid #dbeafe; color:#1e3a8a; font-size:1.12rem; }
         .arcade-exit-dialog p { color:#475569; font-size:.9rem; line-height:1.55; overflow-wrap:anywhere; }
         .arcade-exit-dialog-actions { display:flex; gap:10px; margin-top:20px; }
-        .arcade-exit-dialog-actions button { flex:1; border:0; border-radius:11px; padding:11px 14px; font-weight:750; cursor:pointer; }
-        .arcade-exit-no { background:#e2e8f0; color:#1e293b; }
-        .arcade-exit-yes { background:#2563eb; color:#fff; }
+        .arcade-exit-dialog-actions button { flex:1; border:1px solid transparent; border-radius:11px; padding:11px 14px; font-weight:750; cursor:pointer; transition:transform .16s ease,box-shadow .16s ease,background .16s ease; }
+        .arcade-exit-dialog-actions button:hover { transform:translateY(-1px); box-shadow:0 5px 13px rgba(15,23,42,.12); }
+        .arcade-exit-dialog-actions button:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+        .arcade-exit-no { border-color:#cbd5e1!important; background:linear-gradient(145deg,#fff,#e2e8f0); color:#1e293b; }
+        .arcade-exit-yes { border-color:#1d4ed8!important; background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff; box-shadow:0 4px 12px rgba(37,99,235,.22); }
         .arcade-exit-dialog:modal { overscroll-behavior:contain; }
 
          .wheel-container {

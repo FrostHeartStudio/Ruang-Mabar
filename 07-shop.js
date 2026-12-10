@@ -68,6 +68,355 @@
             const discount = getShopDiscountPercent(item);
             return Math.round(price * (100 - discount) / 100);
         }
+        function getShopPreviewDecorationClass(id) {
+            const classes = {
+                vip_plus_gold:'decor-vip-plus-gold', kuning_border_ijo:'decor-yellow', biru_bercahaya:'decor-biru-bercahaya',
+                hitam_ornamen:'decor-hitam-ornamen', hijau_ornamen:'decor-hijau-ornamen', crystal_ungu:'decor-crystal-ungu',
+                aurora_cerah:'decor-aurora-cerah', sakura_bersemi:'decor-sakura-bersemi', api_naga:'decor-api-naga',
+                petir_neon:'decor-petir-neon', emerald_venom:'decor-emerald-venom', debu_kosmik:'decor-debu-kosmik',
+                phoenix_ember:'decor-phoenix-ember', neon_matrix:'decor-neon-matrix', frost_relic:'decor-frost-relic',
+                desert_mirage:'decor-desert-mirage', deep_space:'decor-deep-space', halloween_haunted_profile:'decor-halloween-haunted',
+                admin_ruang_mabar_profile:'decor-admin-ruang-mabar', christmas_village_frame:'decor-christmas-village'
+            };
+            return classes[String(id || '')] || '';
+        }
+
+        function getShopPreviewNameClass(id) {
+            const legacy = { vip_plus_gold:'name-vip-plus-gold', vip_gold:'name-gold-shiny', limited_shiny:'name-green-shiny',
+                spesial_ungu:'name-purple-shiny', keberuntungan:'name-red-shiny', terpilih:'name-diamond-shiny', admin_ruang_mabar_name:'name-vip-plus-gold' };
+            const className = hiasanNamaClassMap[String(id || '')] || legacy[String(id || '')] || '';
+            return 'member-name' + (className ? ' ' + className : '');
+        }
+
+        function getShopPreviewTitleHTML(title) {
+            const value = String(title || 'Gelar');
+            const lower = value.toLowerCase();
+            const cls = lower === 'tukang gacha' || lower === 'admin ruang mabar' || lower.includes('vip plus')
+                ? 'member-gelar vip-plus' : (lower === 'best friend' ? 'member-gelar best-friend' : (lower.includes('vip') ? 'member-gelar vip' : 'member-gelar'));
+            return `<span class="${cls}">${escapeHTML(value === 'Admin Ruang Mabar' ? 'Admin' : value)}</span>`;
+        }
+
+        function getShopPreviewSourceCard() {
+            return document.querySelector('#member-list .member-card') || document.querySelector('#member-personal-profile-card .member-card');
+        }
+
+        function getShopPreviewNameHTML(preset, boxPreset = '') {
+            const sourceName = getShopPreviewSourceCard()?.querySelector('.member-header-row .member-name');
+            const nameNode = sourceName ? sourceName.cloneNode(true) : document.createElement('span');
+            nameNode.className = getShopPreviewNameClass(preset);
+            nameNode.textContent = 'Nama';
+            nameNode.removeAttribute('style');
+            if (!boxPreset) return nameNode.outerHTML;
+            const sourceFrame = sourceName?.closest('.member-name-box-frame');
+            const frame = sourceFrame ? sourceFrame.cloneNode(false) : document.createElement('span');
+            frame.className = 'member-name-box-frame name-box-' + boxPreset;
+            frame.replaceChildren(nameNode);
+            return frame.outerHTML;
+        }
+
+        function disableShopPreviewControls(root) {
+            if (!root) return;
+            root.querySelectorAll('button').forEach(button => {
+                button.removeAttribute('onclick');
+                button.disabled = true;
+                button.setAttribute('aria-disabled', 'true');
+                button.tabIndex = -1;
+            });
+            root.querySelectorAll('a').forEach(link => {
+                link.removeAttribute('href');
+                link.removeAttribute('onclick');
+                link.setAttribute('aria-disabled', 'true');
+                link.tabIndex = -1;
+            });
+            root.querySelectorAll('[data-member-key]').forEach(node => node.removeAttribute('data-member-key'));
+        }
+
+        function clearShopPreviewStatValues(root) {
+            root?.querySelectorAll('.stats-grid .stat-item').forEach(cell => {
+                const originalText = String(cell.textContent || '').trim();
+                const separator = originalText.indexOf(':');
+                cell.textContent = separator >= 0 ? originalText.slice(0, separator + 1) : '';
+            });
+        }
+
+        function cloneShopPreviewProfileCard(profilePreset = '', namePreset = '', boxPreset = '', titleText = '') {
+            const source = getShopPreviewSourceCard();
+            if (!source) return null;
+            const card = source.cloneNode(true);
+            card.className = 'member-card shop-preview-profile ' + getShopPreviewDecorationClass(profilePreset);
+            card.removeAttribute('data-member-key');
+            card.querySelectorAll('.rm-decoration-shine,.rm-profile-cracks').forEach(node => node.remove());
+            const header = card.querySelector('.member-header-row');
+            if (header) header.innerHTML = getShopPreviewNameHTML(namePreset, boxPreset) + (titleText ? getShopPreviewTitleHTML(titleText) : '');
+            const bio = card.querySelector('.member-bio');
+            if (bio) bio.textContent = 'Bio...';
+            clearShopPreviewStatValues(card);
+            // Durasi/status milik player asli tidak ikut ditampilkan di preview.
+            const durationInfo = card.querySelector('[style*="margin-top: 8px"]');
+            if (durationInfo) durationInfo.remove();
+            disableShopPreviewControls(card);
+            if (profilePreset && typeof applyNewProfileDecorationEffects === 'function') applyNewProfileDecorationEffects(card, profilePreset);
+            return card;
+        }
+
+        function cloneShopPreviewDetailCard(detailPreset = '', namePreset = '', title = '', badgePreset = '') {
+            let source = document.querySelector('#profileDetailContent .profile-detail-friend-shell') || document.querySelector('.profile-detail-friend-shell');
+            if (!source && typeof renderProfileDetailModalContent === 'function') {
+                const firstMemberKey = Object.keys(globalMembersData || {})[0];
+                if (firstMemberKey) renderProfileDetailModalContent(firstMemberKey);
+                source = document.querySelector('#profileDetailContent .profile-detail-friend-shell') || document.querySelector('.profile-detail-friend-shell');
+            }
+            if (!source) return null;
+
+            // Salin seluruh struktur detail profil asli agar ornamen, kartu, dan susunan informasinya identik.
+            const card = source.cloneNode(true);
+            card.className = 'profile-detail-friend-shell shop-preview-detail ' + (hiasanDetailClassMap[detailPreset] || '');
+            card.removeAttribute('data-member-key');
+
+            const avatar = card.querySelector('[role="img"]');
+            if (avatar && typeof renderFotoProfilIcon === 'function') {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = renderFotoProfilIcon('default');
+                avatar.replaceWith(wrapper.firstElementChild);
+            }
+
+            const heading = card.querySelector('h3');
+            if (heading) heading.innerHTML = getShopPreviewNameHTML(namePreset);
+
+            const centeredHeader = card.querySelector('h3')?.parentElement;
+            const rows = centeredHeader ? Array.from(centeredHeader.children) : [];
+            const titleRow = rows.find(node => /^Gelar\s*:/i.test(String(node.textContent || '').trim()));
+            if (titleRow) titleRow.textContent = 'Gelar:';
+            const statusRow = rows.find(node => /Online|Offline|Aktif|Tidak aktif/i.test(String(node.textContent || '')) && node !== titleRow);
+            if (statusRow) {
+                statusRow.textContent = '● Online';
+                statusRow.style.color = '#16a34a';
+            }
+
+            clearShopPreviewStatValues(card);
+
+            // Pertahankan kotak informasi asli beserta judulnya, tetapi kosongkan isi milik player.
+            const infoBoxes = Array.from(card.querySelectorAll('div[style*="background: #f8fafc"]'));
+            infoBoxes.forEach(box => {
+                const headingNode = box.firstElementChild;
+                const bodyNode = box.children[1];
+                const headingText = String(headingNode?.textContent || '').trim().toLowerCase();
+                if (!bodyNode) return;
+                if (headingText.includes('bio')) {
+                    bodyNode.textContent = 'Bio...';
+                } else if (headingText.includes('hiasan digunakan')) {
+                    bodyNode.querySelectorAll('strong').forEach(value => value.textContent = '');
+                } else if (headingText.includes('berdurasi')) {
+                    bodyNode.replaceChildren();
+                }
+            });
+
+            disableShopPreviewControls(card);
+            if (detailPreset && typeof applyNewProfileDecorationEffects === 'function') applyNewProfileDecorationEffects(card, detailPreset);
+            return card;
+        }
+
+        function buildShopItemPreviewHTML(item) {
+            const type = String(item?.tipe || '');
+            const preset = String(item?.preset || '');
+            const nameOnly = getShopPreviewNameHTML(preset);
+            if (type === 'Hiasan Nama') return `<div class="shop-preview-name-only">${nameOnly}</div>`;
+            if (type === 'Kotak Nama') {
+                const box = ['royal','neon','frost','nature','cosmic','halloween_candy_box','admin_ruang_mabar_box','christmas_snow_box'].includes(preset) ? preset : '';
+                return `<div class="shop-preview-name-only">${getShopPreviewNameHTML('', box)}</div>`;
+            }
+            if (type === 'Hiasan Profil') {
+                const card = cloneShopPreviewProfileCard(preset);
+                return card ? card.outerHTML : `<div class="shop-preview-name-only">${nameOnly}</div>`;
+            }
+            if (type === 'Hiasan Detail Profil') {
+                const card = cloneShopPreviewDetailCard(preset);
+                return card ? card.outerHTML : `<div class="shop-preview-name-only">${nameOnly}</div>`;
+            }
+            if (type === 'Gelar' || type === 'Lencana') {
+                const card = cloneShopPreviewProfileCard();
+                const header = card?.querySelector('.member-header-row');
+                if (header) {
+                    const titleHTML = type === 'Gelar'
+                        ? getShopPreviewTitleHTML(item.gelarValue || item.nama || 'Gelar')
+                        : (getProfileBadgesHTML({ lencanaDitampilkan:preset, unlockedBadges:[preset] }) || `<span class="profile-badge">${escapeHTML(item.nama || 'Lencana')}</span>`);
+                    header.innerHTML = `${getShopPreviewNameHTML('')} ${titleHTML}`;
+                }
+                return card ? card.outerHTML : `<div class="shop-preview-name-only">${nameOnly}<div>${escapeHTML(item.nama || type)}</div></div>`;
+            }
+            if (type === 'VIP' || type === 'VIP Plus' || type === 'Admin Ruang Mabar') {
+                const isAdmin = type === 'Admin Ruang Mabar';
+                const nameId = isAdmin ? 'admin_ruang_mabar_name' : (type === 'VIP Plus' ? 'vip_plus_gold' : 'vip_gold');
+                const profileId = isAdmin ? 'admin_ruang_mabar_profile' : (type === 'VIP Plus' ? 'vip_plus_gold' : '');
+                const detailId = isAdmin ? 'admin_ruang_mabar_detail' : (type === 'VIP Plus' ? 'vip_plus_gold' : '');
+                const boxId = isAdmin ? 'admin_ruang_mabar_box' : '';
+                const packageName = isAdmin ? 'Admin Ruang Mabar' : (type === 'VIP Plus' ? 'VIP Plus Member' : 'VIP Member');
+                const profileCard = cloneShopPreviewProfileCard(profileId, nameId, boxId, packageName);
+                const detailCard = detailId ? cloneShopPreviewDetailCard(detailId, nameId, packageName) : null;
+                return `<div class="shop-preview-package">${profileCard ? profileCard.outerHTML : ''}${detailCard ? detailCard.outerHTML : ''}</div>`;
+            }
+            return `<div class="shop-preview-name-only">${nameOnly}<small>${escapeHTML(item?.nama || type || 'Item')}</small></div>`;
+        }
+        function openShopItemPreview(shopKeyOrItem) {
+            const item = typeof shopKeyOrItem === 'string' ? globalShopData?.[shopKeyOrItem] : shopKeyOrItem;
+            if (!item || item.tipe === 'Tiket') return;
+            let dialog = document.getElementById('shop-item-preview-dialog');
+            if (!dialog) {
+                dialog = document.createElement('dialog');
+                dialog.id = 'shop-item-preview-dialog';
+                dialog.className = 'shop-item-preview-dialog';
+                dialog.setAttribute('aria-labelledby', 'shop-item-preview-title');
+                dialog.setAttribute('closedby', 'any');
+                dialog.innerHTML = `<div class="shop-item-preview-header"><div><span class="shop-preview-eyebrow">PRATINJAU ITEM</span><h3 id="shop-item-preview-title"></h3></div><button type="button" class="shop-preview-close" aria-label="Tutup preview" autofocus>×</button></div><div class="shop-item-preview-content"></div>`;
+                dialog.querySelector('.shop-preview-close').addEventListener('click', () => dialog.close());
+                document.body.appendChild(dialog);
+            }
+            dialog.querySelector('#shop-item-preview-title').textContent = item.nama || 'Preview Item';
+            dialog.querySelector('.shop-item-preview-content').innerHTML = buildShopItemPreviewHTML(item);
+            if (!dialog.open) dialog.showModal();
+        }
+
+        function isPersonalizationIndexItemOwned(shopKey, item, member) {
+            if (!member || !item) return false;
+            const preset = String(item.preset || '');
+            const owns = (field, id = preset) => !!id && getItemArray(member[field]).includes(id) && isItemAvailable(member, id);
+            switch (String(item.tipe || '')) {
+                case 'Hiasan Nama': return owns('unlockedHiasan');
+                case 'Hiasan Profil': return owns('unlockedHiasanProfil');
+                case 'Hiasan Detail Profil': return owns('unlockedHiasanDetailProfil');
+                case 'Kotak Nama': return owns('unlockedKotakNama');
+                case 'Gelar': {
+                    const title = String(item.gelarValue || item.nama || '');
+                    return owns('unlockedTitles', title);
+                }
+                case 'Lencana': return owns('unlockedBadges');
+                case 'VIP': return (!!member.isVip && isItemAvailable(member, 'vip_gold')) || hasActiveVipPlus(member) || owns('unlockedHiasan', 'vip_gold');
+                case 'VIP Plus': return hasActiveVipPlus(member);
+                case 'Admin Ruang Mabar': return !!member.adminRuangMabar || owns('unlockedHiasan', 'admin_ruang_mabar_name');
+                default: return !!(member.shopPurchases && member.shopPurchases[shopKey]);
+            }
+        }
+
+        function createPersonalizationIndexItemCard(shopKey, item, member) {
+            const card = document.createElement('article');
+            card.className = 'shop-item-card personalization-index-item-card';
+            const owned = isPersonalizationIndexItemOwned(shopKey, item, member);
+            const type = String(item.tipe || 'Item');
+            const duration = item.masaBerlakuTipe === 'custom'
+                ? `⏳ ${Math.max(0, Number(item.masaBerlakuHari || 0))} Hari`
+                : '♾️ Permanen';
+            const title = String(item.nama || 'Item PRM');
+            card.innerHTML = `
+                <div class="shop-card-main"><div class="shop-card-copy">
+                    <div class="shop-title-row personalization-index-title-row">
+                        <span class="shop-title-text shop-title personalization-index-item-title">${escapeHTML(title)}</span>
+                        ${owned ? '<span class="personalization-index-owned-check" role="img" aria-label="Sudah dimiliki" title="Sudah dimiliki">✓</span>' : ''}
+                    </div>
+                    <div class="shop-type-tag">${escapeHTML(type)}</div>
+                    <div class="shop-expiry">Masa berlaku <strong>${escapeHTML(duration)}</strong></div>
+                </div></div>`;
+            if (type !== 'Tiket') {
+                const preview = document.createElement('button');
+                preview.type = 'button';
+                preview.className = 'personalization-index-preview-button';
+                preview.setAttribute('aria-label', `Preview ${title}`);
+                preview.title = 'Lihat preview item';
+                preview.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.2 9.8-6.2 9.8 6.2 9.8 6.2-3.5 6.2-9.8 6.2S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+                preview.addEventListener('click', () => openShopItemPreview(shopKey));
+                card.appendChild(preview);
+            }
+            return card;
+        }
+
+        function getPersonalizationIndexCatalog() {
+            const categories = [
+                { label: 'Hiasan Nama', type: 'Hiasan Nama', field: 'unlockedHiasan', map: hiasanNamaMap },
+                { label: 'Kotak Nama', type: 'Kotak Nama', field: 'unlockedKotakNama', map: { royal: 'Kotak Nama Royal', neon: 'Kotak Nama Neon', frost: 'Kotak Nama Frost', nature: 'Kotak Nama Nature', cosmic: 'Kotak Nama Cosmic', halloween_candy_box: 'Candy Basket', admin_ruang_mabar_box: 'Kotak Nama Admin Ruang Mabar', christmas_snow_box: 'Kotak Nama Frost Noel' } },
+                { label: 'Hiasan Profil', type: 'Hiasan Profil', field: 'unlockedHiasanProfil', map: hiasanProfilMap },
+                { label: 'Hiasan Detail Profil', type: 'Hiasan Detail Profil', field: 'unlockedHiasanDetailProfil', map: hiasanDetailProfilMap }
+            ];
+            const catalog = new Map();
+            const add = (category, preset, name, sourceItem = null, sourceKey = '') => {
+                const id = String(preset || '').trim();
+                if (!id) return;
+                const key = category.type + ':' + id;
+                const existing = catalog.get(key);
+                const item = { tipo: category.type, tipe: category.type, preset: id, nama: String(name || category.map[id] || id), indexField: category.field, ...(sourceItem || {}) };
+                if (!existing || sourceKey === 'official') catalog.set(key, { item, sourceKey });
+            };
+            // Katalog dasar berisi seluruh preset kosmetik yang didukung kode PRM.
+            categories.forEach(category => Object.entries(category.map || {}).forEach(([id, name]) => add(category, id, name)));
+            // Tambahkan item kosmetik dari Marketplace, termasuk yang tidak dijual di Shop Resmi.
+            Object.entries(globalMarketplaceData || {}).forEach(([marketKey, marketItem]) => {
+                const id = String(marketItem?.itemId || '').trim();
+                if (!id) return;
+                const category = categories.find(entry => Object.prototype.hasOwnProperty.call(entry.map || {}, id));
+                if (!category) return;
+                add(category, id, marketItem.nama || category.map[id] || id, { marketplaceKey: marketKey }, 'marketplace');
+            });
+            // Shop Resmi melengkapi nama dan konfigurasi preview tanpa menggandakan preset.
+            Object.entries(globalShopData || {}).forEach(([shopKey, shopItem]) => {
+                const category = categories.find(entry => entry.type === String(shopItem?.tipe || '').trim());
+                const id = String(shopItem?.preset || '').trim();
+                if (!category || !id) return;
+                add(category, id, shopItem.nama || category.map[id] || id, { ...shopItem, officialShopKey: shopKey }, 'official');
+            });
+            return categories.map(category => ({ ...category, items: [...catalog.values()].filter(entry => entry.item.tipe === category.type).map(entry => entry.item).sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id')) }));
+        }
+
+        function renderPersonalizationIndex() {
+            const content = document.getElementById('personalizationIndexContent');
+            if (!content) return;
+            const member = activeLoggedInMemberKey && globalMembersData?.[activeLoggedInMemberKey];
+            const categories = getPersonalizationIndexCatalog();
+            const fragment = document.createDocumentFragment();
+            categories.forEach(category => {
+                if (!category.items.length) return;
+                const section = document.createElement('section');
+                section.className = 'personalization-index-category';
+                const heading = document.createElement('div');
+                heading.className = 'personalization-index-category-heading';
+                const title = document.createElement('h3');
+                title.textContent = category.label;
+                const count = document.createElement('span');
+                count.textContent = category.items.length + ' item';
+                heading.append(title, count);
+                const grid = document.createElement('div');
+                grid.className = 'personalization-index-grid';
+                category.items.forEach(item => {
+                    const owned = isPersonalizationIndexItemOwned('', item, member);
+                    const card = document.createElement('article');
+                    card.className = 'shop-item-card personalization-index-item-card';
+                    card.innerHTML = '<div class="shop-card-main"><div class="shop-card-copy"><div class="shop-title-row personalization-index-title-row"><span class="shop-title-text shop-title personalization-index-item-title">' + escapeHTML(item.nama || item.preset) + '</span>' + (owned ? '<span class="personalization-index-owned-check" role="img" aria-label="Sudah dimiliki" title="Sudah dimiliki">✓</span>' : '') + '</div><div class="shop-type-tag">' + escapeHTML(category.label) + '</div><div class="shop-expiry">Koleksi item PRM</div></div></div>';
+                    const preview = document.createElement('button');
+                    preview.type = 'button';
+                    preview.className = 'personalization-index-preview-button';
+                    preview.setAttribute('aria-label', 'Preview ' + (item.nama || item.preset));
+                    preview.title = 'Lihat preview item';
+                    preview.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.2 9.8-6.2 9.8 6.2 9.8 6.2-3.5 6.2-9.8 6.2S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+                    preview.addEventListener('click', () => openShopItemPreview(item));
+                    card.appendChild(preview);
+                    grid.appendChild(card);
+                });
+                section.append(heading, grid);
+                fragment.appendChild(section);
+            });
+            if (!fragment.childNodes.length) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-notice';
+                empty.textContent = 'Belum ada koleksi hiasan yang terdaftar di PRM.';
+                fragment.appendChild(empty);
+            }
+            content.replaceChildren(fragment);
+        }
+
+        function openPersonalizationIndex() {
+            const dialog = document.getElementById('personalizationIndexDialog');
+            if (!dialog) return;
+            renderPersonalizationIndex();
+            if (!dialog.open) dialog.showModal();
+        }
+
         function createOfficialShopCard(key, item) {
             const card = document.createElement('article');
             const isNew = isRecentlyAddedShopItem(item);
@@ -85,7 +434,7 @@
                         ${discount > 0 ? `<span class="shop-discount-badge">Diskon ${discount}%</span>` : ''}
                     </div>
                     <div class="shop-type-tag">${escapeHTML(item.tipe === 'Tiket' ? ((item.preset === 'super_ticket' ? 'Super Tiket' : 'Play Tiket') + ' ×' + Math.max(1, Number(item.ticketCount || 1))) : item.tipe)}${escapeHTML(benefitText)}</div>
-                    <div class="shop-expiry">Masa berlaku <strong>${escapeHTML(masaBerlakuText)}</strong></div>
+                    <div class="shop-expiry">Masa berlaku <strong>${escapeHTML(masaBerlakuText)}</strong>${item.tipe !== 'Tiket' ? `<button type="button" class="shop-item-preview-button" data-preview-shop-key="${key}" aria-label="Lihat preview ${escapeHTML(item.nama || 'item')}" title="Lihat preview item"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.2 9.8-6.2 9.8 6.2 9.8 6.2-3.5 6.2-9.8 6.2S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>` : ''}</div>
                 </div></div>
                 <div class="shop-card-divider" aria-hidden="true"></div>
                 <div class="shop-card-footer">
@@ -93,6 +442,8 @@
                     <div class="shop-stock">Stok ${Math.max(0, Number(item.stok || 0))}</div>
                     <button type="button" class="btn-buy" onclick="buyShopItem('${key}')">Beli</button>
                 </div>`;
+            const previewButton = card.querySelector('.shop-item-preview-button');
+            if (previewButton) previewButton.addEventListener('click', () => openShopItemPreview(key));
             return card;
         }
 
@@ -316,7 +667,7 @@ function openOfficialShopFaq() {
             const stock = Number(item.stok ?? 0);
             if (!Number.isInteger(price) || price < 0 || !Number.isInteger(stock) || stock < 0) { showResultPopup('Data harga atau stok item tidak valid. Hubungi admin.'); return; }
             if (stock <= 0) { showResultPopup('Stok item ini sudah habis.'); return; }
-            if (Number(member.diamond || 0) < price) { showResultPopup('Diamond kamu tidak cukup untuk membeli item ini.'); return; }
+            if (price > 0 && Number(member.diamond || 0) < price) { showResultPopup('Diamond kamu tidak cukup untuk membeli item ini.'); return; }
             openPurchaseConfirmation({
                 name: item.nama || 'Item Bangunan',
                 type: item.kategori === 'furniture' ? 'Furniture' : item.kategori === 'lantai' ? 'Lantai' : 'Tanah',
@@ -335,7 +686,7 @@ function openOfficialShopFaq() {
             const diamond = Number(member.diamond || 0);
             if (!Number.isInteger(price) || price < 0 || !Number.isInteger(stock) || stock < 0) { showResultPopup('Data harga atau stok item tidak valid. Hubungi admin.'); return; }
             if (stock < 1) { showResultPopup('Stok item ini sudah habis.'); return; }
-            if (diamond < price) { showResultPopup('Diamond kamu tidak cukup untuk membeli item ini.'); return; }
+            if (price > 0 && diamond < price) { showResultPopup('Diamond kamu tidak cukup untuk membeli item ini.'); return; }
             const owned = member.homeInventory?.[key] || {};
             const updates = {};
             updates[`members/${memberKey}/diamond`] = diamond - price;
@@ -356,6 +707,7 @@ function openOfficialShopFaq() {
 
         // RENDER SHOP
         function renderShop() {
+            if (document.getElementById('personalizationIndexDialog')?.open) renderPersonalizationIndex();
             updateShopNewItemIndicators();
             const shopList = document.getElementById('shop-list');
             if (!shopList) return;
@@ -433,7 +785,7 @@ function openOfficialShopFaq() {
                 alert(" Stok item ini sudah habis!");
                 return;
             }
-            if (Number(member.diamond || 0) < price) {
+            if (price > 0 && Number(member.diamond || 0) < price) {
                 alert(" Diamond kamu tidak cukup untuk membeli item ini!");
                 return;
             }
@@ -459,7 +811,7 @@ function openOfficialShopFaq() {
             const price = getShopFinalPrice(item);
             const stock = Number(item.stok || 0);
             if (stock <= 0) { alert(" Stok item ini sudah habis!"); return; }
-            if (currentDiamond < price) { alert(" Diamond kamu tidak cukup untuk membeli item ini!"); return; }
+            if (price > 0 && currentDiamond < price) { alert(" Diamond kamu tidak cukup untuk membeli item ini!"); return; }
 
             const updates = {};
             updates[`members/${memberKey}/diamond`] = currentDiamond - price;

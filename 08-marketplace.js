@@ -78,7 +78,7 @@
                             </div>
                             <div class="shop-type-tag">${escapeHTML(item.tipe || 'Item')}</div>
                             <div class="marketplace-seller">Penjual <strong>${escapeHTML(item.sellerName || 'Member')}</strong></div>
-                            <div class="shop-expiry">Masa aktif <strong>♾️ Permanen</strong></div>
+                            <div class="shop-expiry">Masa aktif <strong>♾️ Permanen</strong><button type="button" class="shop-item-preview-button" aria-label="Lihat preview ${escapeHTML(itemName)}" title="Lihat preview item"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.2 12s3.5-6.2 9.8-6.2 9.8 6.2 9.8 6.2-3.5 6.2-9.8 6.2S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
                         </div>
                     </div>
                     <div class="shop-card-divider" aria-hidden="true"></div>
@@ -87,6 +87,13 @@
                         <div class="shop-stock">Stok ${Math.max(0, Number(item.stok || 0))}</div>
                         <button type="button" class="btn-buy" onclick="buyMarketplaceItem('${key}')">Beli</button>
                     </div>`;
+                const previewButton = card.querySelector('.shop-item-preview-button');
+                if (previewButton) previewButton.addEventListener('click', () => openShopItemPreview({
+                    ...item,
+                    tipe: item.tipe || 'Item',
+                    preset: item.itemId || '',
+                    nama: itemName
+                }));
                 list.appendChild(card);
             });
             enableShopTitleScrolling(list);

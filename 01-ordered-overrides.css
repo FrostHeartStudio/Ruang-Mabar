@@ -1769,3 +1769,127 @@ body {
   #tab-quest .quest-progress-label { width:100%; }
   #tab-quest .quest-claim-btn { width:100%; min-width:0; }
 }
+
+/* Hiasan Natal Desa Natal juga dirender pada bubble chat resmi dan card teman. */
+#chat-list > .chat-list-card.decor-christmas-village,
+#tab-chat .private-chat-friend-card.decor-christmas-village {
+  position:relative!important; isolation:isolate!important; overflow:hidden!important;
+  background-image:linear-gradient(180deg,rgba(5,12,24,.04),rgba(5,12,24,.18)),var(--prm-christmas-profile-artwork)!important;
+  background-size:cover!important; background-position:center!important; background-repeat:no-repeat!important;
+  border:2px solid rgba(186,230,253,.96)!important;
+  box-shadow:0 0 9px rgba(125,211,252,.72),0 0 18px rgba(56,189,248,.46),0 0 28px rgba(14,165,233,.26),inset 0 0 16px rgba(224,242,254,.14)!important;
+}
+#chat-list > .chat-list-card.decor-christmas-village > *,
+#tab-chat .private-chat-friend-card.decor-christmas-village > * { position:relative!important; z-index:1!important; }
+#chat-list > .chat-list-card.decor-christmas-village .chat-message-text,
+#tab-chat .private-chat-friend-card.decor-christmas-village .private-chat-friend-copy small {
+  color:#fff!important; -webkit-text-fill-color:#fff!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 7px rgba(0,0,0,.65)!important;
+}
+#tab-chat .private-chat-friend-card.decor-christmas-village .private-chat-friend-copy strong {
+  color:#fff!important; -webkit-text-fill-color:#fff!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.9)!important;
+}
+#tab-chat .private-chat-friend-card .private-chat-friend-copy .member-name,
+#tab-chat .private-chat-friend-card .private-chat-friend-copy .member-name-box-frame,
+#tab-chat .private-chat-friend-card .private-chat-friend-copy .member-gelar {
+  display:inline-block; vertical-align:middle; overflow:visible; text-overflow:clip;
+}
+#tab-chat .private-chat-friend-card .private-chat-friend-copy strong { white-space:normal; }
+#tab-chat .private-chat-delivery-status.is-read { color:#7dd3fc!important; }
+#tab-chat .private-chat-friend-card .private-chat-friend-copy strong {
+  display:flex; flex-wrap:wrap; align-items:center; gap:5px;
+  max-width:100%; overflow:visible!important; text-overflow:clip!important;
+}
+/* Pada frame Natal, teks pembungkus tidak boleh memaksa warna hiasan nama/gelar. */
+#tab-chat .private-chat-friend-card.decor-christmas-village .private-chat-friend-copy strong {
+  color:inherit!important; -webkit-text-fill-color:initial!important; text-shadow:none!important;
+}
+#tab-chat .private-chat-friend-card.decor-christmas-village .private-chat-friend-copy .member-name {
+  text-shadow:inherit;
+}
+#tab-chat .private-chat-friend-card.decor-christmas-village .private-chat-friend-copy .member-gelar {
+  -webkit-text-fill-color:currentColor!important; text-shadow:none!important;
+}
+
+/* Chat Resmi: tombol hapus di kanan atas, waktu di kanan bawah bubble. */
+#tab-chat #chat-list > .chat-list-card { padding:14px 18px 30px!important; }
+#tab-chat #chat-list > .chat-list-card .chat-message-delete { position:absolute!important; top:8px!important; right:10px!important; bottom:auto!important; left:auto!important; }
+#tab-chat #chat-list > .chat-list-card .chat-message-timestamp { position:absolute!important; top:auto!important; right:14px!important; bottom:8px!important; left:auto!important; text-align:right!important; }
+
+/* Shop Resmi: preview menempel di baris masa berlaku, tanpa menggeser deskripsi. */
+#tab-shop .shop-card-copy { position:relative; }
+#tab-shop .shop-expiry { position:relative; min-height:23px; padding-right:31px; box-sizing:border-box; }
+#tab-shop .shop-item-preview-button { position:absolute; right:0; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:21px; height:21px; padding:0; border:1px solid #a5c8f5; border-radius:7px; color:#1d4ed8; background:linear-gradient(145deg,#fff,#eaf3ff); box-shadow:0 2px 7px rgba(37,99,235,.13); cursor:pointer; transition:background .16s ease,border-color .16s ease,box-shadow .16s ease; }
+#tab-shop .shop-item-preview-button svg { display:block; width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#tab-shop .shop-item-preview-button:hover { background:linear-gradient(145deg,#eff6ff,#dbeafe); border-color:#60a5fa; box-shadow:0 3px 10px rgba(37,99,235,.22); }
+#tab-shop .shop-item-preview-button:focus-visible,.shop-preview-close:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+.shop-item-preview-dialog { position:fixed; inset:0; margin:auto; width:min(92vw,520px); max-width:calc(100vw - 28px); max-height:min(86dvh,760px); padding:0; border:1px solid #cbd5e1; border-radius:18px; color:#0f172a; background:#f8fafc; box-shadow:0 22px 65px rgba(15,23,42,.3); overflow:auto; }
+.shop-item-preview-dialog::backdrop { background:rgba(15,23,42,.58); }
+.shop-item-preview-header { position:sticky; top:0; z-index:8; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 17px; border-bottom:1px solid #c7d2fe; background:radial-gradient(ellipse at 12% 0%,rgba(191,219,254,.7),transparent 52%),linear-gradient(120deg,rgba(255,255,255,.98),rgba(239,246,255,.98) 55%,rgba(245,243,255,.98)); backdrop-filter:blur(10px); }
+.shop-item-preview-header h3 { margin:3px 0 0; font-size:1.02rem; color:#172554; }
+.shop-preview-eyebrow { color:#64748b; font-size:.62rem; font-weight:850; letter-spacing:.12em; }
+.shop-preview-close { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; border:1px solid #dbeafe; border-radius:10px; color:#475569; background:#fff; font-size:1.45rem; cursor:pointer; }
+.shop-item-preview-content { display:grid; place-items:center; gap:13px; min-height:150px; padding:22px 16px; box-sizing:border-box; }
+.shop-preview-name-only { display:grid; place-items:center; gap:13px; width:100%; min-height:110px; padding:18px 12px; box-sizing:border-box; border:1px dashed #cbd5e1; border-radius:14px; background:linear-gradient(145deg,#fff,#f1f5f9); }
+.shop-preview-profile { width:min(100%,390px); min-height:190px; padding:18px!important; box-sizing:border-box; }
+.shop-preview-stats { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px!important; margin-top:14px; padding:10px!important; }
+.shop-preview-empty-stat { min-height:27px; border:1px dashed rgba(148,163,184,.55)!important; border-radius:7px; background:rgba(148,163,184,.08)!important; }
+.shop-preview-detail { width:min(100%,390px); min-height:220px; padding:18px!important; box-sizing:border-box; border-radius:14px; }
+.shop-preview-detail-heading { display:grid; justify-items:center; gap:6px; text-align:center; }
+.shop-preview-detail-heading h3 { margin:0; }
+.shop-preview-detail-heading h3 .member-name-box-frame { display:inline-flex; }
+.shop-preview-online { color:#16a34a; font-size:.78rem; font-weight:750; }
+.shop-preview-package { display:grid; width:100%; justify-items:center; gap:18px; }
+@media(max-width:480px) { .shop-item-preview-dialog { width:calc(100vw - 22px); max-height:88dvh; border-radius:15px; } .shop-item-preview-content { padding:16px 11px; } }
+@media(prefers-reduced-motion:reduce) { #tab-shop .shop-item-preview-button { transition:none; } }
+.shop-item-preview-dialog:modal { overscroll-behavior:contain; }
+.shop-item-preview-dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
+.shop-preview-information-label { width:min(100%,390px); margin:2px 0 -7px; color:#64748b; font-size:.76rem; font-weight:800; letter-spacing:.04em; }
+
+/* Shop item preview: controls stay visible as part of the original profile model, but are inert. */
+.shop-preview-profile button:disabled,
+.shop-preview-detail button:disabled {
+  opacity: 1 !important;
+  filter: none !important;
+  cursor: default !important;
+  pointer-events: none !important;
+}
+.shop-preview-profile a,
+.shop-preview-detail a {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+/* Personalization Index catalogue */
+.personal-login-heading-actions { display:flex; align-items:center; gap:7px; margin-left:auto; }
+.personalization-index-button { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; padding:6px; border:1px solid #bfdbfe; border-radius:10px; color:#1d4ed8; background:linear-gradient(145deg,#fff,#eff6ff); box-shadow:0 2px 7px rgba(37,99,235,.10); cursor:pointer; transition:background .16s ease,border-color .16s ease,transform .16s ease; }
+.personalization-index-button svg { display:block; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.personalization-index-button:hover { border-color:#93c5fd; background:#dbeafe; }
+.personalization-index-button:active { transform:scale(.96); }
+.personalization-index-button:focus-visible,.personalization-index-preview-button:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+.personalization-index-dialog { width:min(820px,calc(100% - 24px)); max-width:820px; max-height:min(88dvh,860px); }
+.personalization-index-dialog .loan-faq-header { background:radial-gradient(ellipse at 8% 0%,rgba(96,165,250,.36),transparent 45%),linear-gradient(125deg,#102344,#1d4f91 72%,#155e75); }
+.personalization-index-legend { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; padding:9px 17px; border-bottom:1px solid #e2e8f0; color:#64748b; background:#f8fafc; font-size:.73rem; font-weight:700; }
+.personalization-index-legend span { display:inline-flex; align-items:center; gap:5px; }
+.personalization-index-legend strong { display:grid; place-items:center; width:17px; height:17px; border-radius:50%; color:#15803d; background:#dcfce7; font-size:.8rem; }
+.personalization-index-legend svg { width:17px; height:17px; fill:none; stroke:#1d4ed8; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.personalization-index-content { max-height:calc(min(88dvh,860px) - 180px); padding:14px 16px; overflow:auto; overscroll-behavior:contain; }
+.personalization-index-category + .personalization-index-category { margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0; }
+.personalization-index-category-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.personalization-index-category-heading h3 { margin:0; color:#1e3a8a; font-size:.9rem; }
+.personalization-index-category-heading span { color:#64748b; font-size:.7rem; font-weight:700; }
+.personalization-index-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.personalization-index-item-card { position:relative; min-width:0; padding:12px 42px 12px 12px; gap:7px; border-color:#dbe4f0; box-shadow:0 2px 8px rgba(15,23,42,.035); }
+.personalization-index-item-card .shop-card-main,.personalization-index-item-card .shop-card-copy { min-width:0; width:100%; }
+.personalization-index-title-row { min-width:0; align-items:center; gap:7px; }
+.personalization-index-item-title { min-width:0; padding:0!important; white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
+.personalization-index-owned-check { display:grid; place-items:center; flex:0 0 19px; width:19px; height:19px; border:1px solid #86efac; border-radius:50%; color:#15803d; background:#dcfce7; font-size:.76rem; font-weight:900; }
+.personalization-index-item-card .shop-type-tag { margin-top:5px; }
+.personalization-index-item-card .shop-expiry { margin-top:5px; font-size:.7rem; }
+.personalization-index-preview-button { position:absolute; top:50%; right:10px; display:grid; place-items:center; width:28px; height:28px; padding:0; transform:translateY(-50%); border:1px solid #bfdbfe; border-radius:9px; color:#1d4ed8; background:linear-gradient(145deg,#fff,#eff6ff); cursor:pointer; transition:background .16s ease,border-color .16s ease; }
+.personalization-index-preview-button svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.personalization-index-preview-button:hover { border-color:#93c5fd; background:#dbeafe; }
+@media(max-width:560px) { .personalization-index-content { padding:12px; } .personalization-index-grid { grid-template-columns:minmax(0,1fr); } .personalization-index-item-card { padding-left:11px; } }
+@media(prefers-reduced-motion:reduce) { .personalization-index-button,.personalization-index-preview-button { transition:none; } }
+.personalization-index-dialog:modal { overscroll-behavior:contain; }
