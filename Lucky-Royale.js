@@ -3,11 +3,11 @@
 // Keep this file loaded after 09-chat.js and before 12-admin-tools.js.
         // ARCADE & LUCKY WHEEL
         const wheelPrizes = [
-            { id: "lava_shiny", name: "Hiasan Lava Shiny", label: "Lava Shiny", chance: 2, color: "#F4434F", type: "hiasan_nama" },
             { id: "play_ticket_1", name: "1 Play Tiket", label: "Play Tiket", chance: 1.5, color: "#F2C400", type: "play_ticket", val: 1 },
             { id: "super_ticket_1", name: "1 Super Tiket", label: "Super Tiket", chance: 2, color: "#7C3AED", type: "super_ticket", val: 1 },
-            { id: "phoenix_ember", name: "Hiasan Phoenix", label: "Api Phoenix", chance: 1, color: "#26B9E8", type: "hiasan_profil" },
-            { id: "detail_crimson", name: "Hiasan Nebula Crimson", label: "Nebula Crimson", chance: 0.5, color: "#A94CEB", type: "hiasan_detail_profil" },
+            { id: "rose_shiny", name: "Hiasan Mawar Pink Shiny", label: "Mawar Shiny", chance: 2, color: "#F4434F", type: "hiasan_nama" },
+            { id: "desert_mirage", name: "Hiasan Mirage Gurun", label: "???", chance: 0.5, color: "#26B9E8", type: "hiasan_profil" },
+            { id: "detail_frost", name: "Hiasan Kristal Beku", label: "Kristal Beku", chance: 1, color: "#A94CEB", type: "hiasan_detail_profil" },
             { id: "dm_500", name: "-500 Diamond", label: "-500 Diamond", chance: 1.2, color: "#6858F5", type: "diamond", val: -500 },
             { id: "dm_150", name: "Hadiah 150 Diamond", label: "+150 Diamond", chance: 5, color: "#8950F5", type: "diamond", val: 150 },
             { id: "dm_300", name: "Hadiah 300 Diamond", label: "+300 Diamond", chance: 3, color: "#19C85A", type: "diamond", val: 300 },
