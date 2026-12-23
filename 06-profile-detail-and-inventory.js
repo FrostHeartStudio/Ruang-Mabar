@@ -351,7 +351,19 @@
 
             const content = document.getElementById('profileDetailContent');
             if (!content) return;
+            const detailRenderSignature = JSON.stringify({
+                member,
+                isFriend: !!globalFriendsData[key],
+                sentRequestStatus: globalSentFriendRequestsData[key]?.status || ''
+            });
+            if (content.dataset.memberKey === key && content.dataset.renderSignature === detailRenderSignature) return;
+            const previousDetailShell = content.querySelector('.profile-detail-friend-shell');
+            const detailWasVisible = !!previousDetailShell?.classList.contains('is-revealed');
+            if (typeof profileCardRevealObserver !== 'undefined' && profileCardRevealObserver && previousDetailShell) {
+                profileCardRevealObserver.unobserve(previousDetailShell);
+            }
             content.dataset.memberKey = key;
+            content.dataset.renderSignature = detailRenderSignature;
 
             let nameClass = "member-name";
             if (member.hiasanNama === 'vip_plus_gold' && hasActiveVipPlus(member)) {
@@ -435,15 +447,15 @@
                     ${statusHTML}
                 </div>
 
-                <div class="stats-grid" style="margin-bottom: 16px;">
-                    <div class="stat-item">🏆 Rank: ${escapeHTML(calculatedRank)}</div>
-                    <div class="stat-item">⭐ Bintang: ${member.bintang || 0}</div>
-                    <div class="stat-item">💎 Diamond: ${member.diamond || 0}</div>
-                    <div class="stat-item">⚡ Boost: ${member.boost || 1}x</div>
-                    <div class="stat-item" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">📊 Level: ${member.level || 1}${getProfileBadgesHTML(member) ? ` ${getProfileBadgesHTML(member)}` : ''}</div>
-                    <div class="stat-item">🎮 Game: ${escapeHTML(member.gameKesukaan || '-')}</div>
-                    <div class="stat-item">🏅 Rank Tertinggi: ${escapeHTML(getRankFromBintang(Number(member.bintangSeasonLalu ?? member.seasonLaluBintang ?? member.starsSeasonLalu ?? 0), 'Warrior'))}</div>
-                    <div class="stat-item">⭐ Bintang Tertinggi: ${escapeHTML(String(member.bintangSeasonLalu ?? member.seasonLaluBintang ?? member.starsSeasonLalu ?? 0))}</div>
+                <div class="stats-grid profile-detail-stats" style="margin-bottom: 16px;">
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">🏆</span><span>${escapeHTML(calculatedRank)}</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">⭐</span><span>${member.bintang || 0}</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">💎</span><span>${Number(member.diamond || 0).toLocaleString('id-ID')}</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">⚡</span><span>${member.boost || 1}x</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">📊</span><span>${member.level || 1}</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">🎮</span><span>${escapeHTML(member.gameKesukaan || '-')}</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">🏅</span><span>${escapeHTML(getRankFromBintang(Number(member.bintangSeasonLalu ?? member.seasonLaluBintang ?? member.starsSeasonLalu ?? 0), 'Warrior'))}</span></div>
+                    <div class="stat-item"><span class="profile-detail-stat-icon" aria-hidden="true">🌟</span><span>${escapeHTML(String(member.bintangSeasonLalu ?? member.seasonLaluBintang ?? member.starsSeasonLalu ?? 0))}</span></div>
                 </div>
 
                 <div style="background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 14px;">
@@ -468,6 +480,9 @@
                 </div>
                 ${detailCardEnd}
             `;
+
+            const detailShell = content.querySelector('.profile-detail-friend-shell');
+            if (typeof observeProfileScrollReveal === 'function') observeProfileScrollReveal(detailShell, detailWasVisible);
 
             const detailModal = document.getElementById('profileDetailModal');
             if (detailModal) {

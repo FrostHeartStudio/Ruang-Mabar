@@ -477,12 +477,45 @@
             crimson: { background: 'linear-gradient(135deg,#7f1d1d,#dc2626)', border: '#f87171', shadow: 'rgba(220,38,38,.22)' }
         };
         let pendingArcadeDestination = '';
+        let activeArcadeCategory = 'ruang-mabar';
+        let arcadeSearchQuery = '';
+
+        function setArcadeCategory(category) {
+            activeArcadeCategory = category === 'jelajahi' ? 'jelajahi' : 'ruang-mabar';
+            const officialTab = document.getElementById('arcade-tab-ruang-mabar');
+            const exploreTab = document.getElementById('arcade-tab-jelajahi');
+            if (officialTab) { const active = activeArcadeCategory === 'ruang-mabar'; officialTab.classList.toggle('is-active', active); officialTab.setAttribute('aria-selected', String(active)); officialTab.tabIndex = active ? 0 : -1; }
+            if (exploreTab) { const active = activeArcadeCategory === 'jelajahi'; exploreTab.classList.toggle('is-active', active); exploreTab.setAttribute('aria-selected', String(active)); exploreTab.tabIndex = active ? 0 : -1; }
+            const panel = document.getElementById('arcadeCategoryView');
+            if (panel) panel.setAttribute('aria-labelledby', activeArcadeCategory === 'jelajahi' ? 'arcade-tab-jelajahi' : 'arcade-tab-ruang-mabar');
+            renderArcadeLinks();
+        }
+
+        function initializeArcadeFilters() {
+            const searchInput = document.getElementById('arcadeSearchInput');
+            if (searchInput && !searchInput.dataset.arcadeBound) {
+                searchInput.dataset.arcadeBound = 'true';
+                searchInput.addEventListener('input', () => { arcadeSearchQuery = searchInput.value.trim().toLocaleLowerCase('id-ID'); renderArcadeLinks(); });
+            }
+            const tablist = document.querySelector('.arcade-filter-tabs');
+            if (tablist && !tablist.dataset.arcadeKeyboardBound) {
+                tablist.dataset.arcadeKeyboardBound = 'true';
+                tablist.addEventListener('keydown', event => {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                    event.preventDefault();
+                    const next = activeArcadeCategory === 'ruang-mabar' ? 'jelajahi' : 'ruang-mabar';
+                    setArcadeCategory(next);
+                    document.getElementById(next === 'jelajahi' ? 'arcade-tab-jelajahi' : 'arcade-tab-ruang-mabar')?.focus();
+                });
+            }
+        }
 
         function adminAddArcadeLink() {
             const judul = document.getElementById('adminArcadeJudul').value.trim();
             const deskripsi = document.getElementById('adminArcadeDeskripsi').value.trim();
             const link = document.getElementById('adminArcadeLink').value.trim();
             const backgroundColor = document.getElementById('adminArcadeColor')?.value || 'midnight';
+            const kategori = document.getElementById('adminArcadeCategory')?.value === 'custom' ? 'custom' : 'ruang-mabar';
 
             if (!judul || !link) { alert("Judul dan Link wajib diisi!"); return; }
 
@@ -491,7 +524,8 @@
             document.getElementById('adminArcadeDeskripsi').value = '';
             document.getElementById('adminArcadeLink').value = '';
             document.getElementById('adminArcadeColor').value = 'midnight';
-            arcadeRef.push({ judul, deskripsi, link, backgroundColor, createdAt: Date.now() });
+            document.getElementById('adminArcadeCategory').value = 'ruang-mabar';
+            arcadeRef.push({ judul, deskripsi, link, backgroundColor, kategori, createdAt: Date.now() });
         }
 
         function openArcadeSite(judul, link) {
@@ -537,15 +571,37 @@
         }
 
         function renderArcadeLinks() {
+            initializeArcadeFilters();
             const list = document.getElementById('arcade-link-list');
             if (!list) return;
             list.innerHTML = '';
-            const keys = Object.keys(globalArcadeData || {});
-            if (!keys.length) {
-                list.innerHTML = '<div class="empty-notice">Belum ada game atau website Arcade yang ditautkan.</div>';
+            const allKeys = Object.keys(globalArcadeData || {});
+            const isExplore = activeArcadeCategory === 'jelajahi';
+            const matchesQuery = (title, description) => {
+                if (!arcadeSearchQuery) return true;
+                return (String(title || '') + ' ' + String(description || '')).toLocaleLowerCase('id-ID').includes(arcadeSearchQuery);
+            };
+            const luckyCard = document.getElementById('arcadeLuckyRoyaleCard');
+            if (luckyCard) {
+                const showLucky = !isExplore && matchesQuery('Lucky Royale', 'Halaman Lucky Royale yang sudah tersedia.');
+                luckyCard.hidden = !showLucky;
+            }
+            const keys = allKeys.filter(key => {
+                const item = globalArcadeData[key];
+                if (!item || typeof item !== 'object') return false;
+                const title = String(item.judul || '').trim();
+                const link = String(item.link || '').trim();
+                if (!title || !/^https?:\/\//i.test(link)) return false;
+                const isCustom = item.kategori === 'custom' || item.kategori === 'jelajahi';
+                return isCustom === isExplore && matchesQuery(title, item.deskripsi);
+            });
+            keys.sort((a, b) => Number(globalArcadeData[b]?.createdAt || 0) - Number(globalArcadeData[a]?.createdAt || 0));
+            if (!keys.length && (!luckyCard || luckyCard.hidden)) {
+                list.innerHTML = isExplore
+                    ? '<div class="empty-notice">Belum ada Custom Game di Jelajahi.</div>'
+                    : '<div class="empty-notice">Belum ada Game Ruang Mabar yang cocok dengan pencarian.</div>';
                 return;
             }
-            keys.sort((a, b) => Number(globalArcadeData[b]?.createdAt || 0) - Number(globalArcadeData[a]?.createdAt || 0));
             keys.forEach(key => {
                 const item = globalArcadeData[key] || {};
                 const card = document.createElement('div');
@@ -557,18 +613,17 @@
                 card.style.boxShadow = '0 7px 18px ' + theme.shadow;
                 card.setAttribute('role', 'link');
                 card.setAttribute('tabindex', '0');
-                card.innerHTML = `
-                    ${isAdminLoggedIn ? `<button type="button" title="Edit Arcade" aria-label="Edit Arcade" style="position:absolute;top:9px;right:9px;width:34px;height:34px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);color:white;cursor:pointer;z-index:2;" onclick="event.stopPropagation();openArcadeEdit('${key}')">✏️</button>` : ''}
-                    <span class="shop-category-icon" aria-hidden="true">🎮</span>
-                    <span class="shop-category-copy" style="padding-right:${isAdminLoggedIn ? '38px' : '0'};">
-                        <strong>${escapeHTML(item.judul || 'Arcade')}</strong>
-                        ${item.deskripsi ? `<small>${escapeHTML(item.deskripsi)}</small>` : ''}
-                        <small class="arcade-link-action">Buka website ↗</small>
-                    </span>
-                    <span class="shop-category-arrow" aria-hidden="true">›</span>
-                `;
+                card.innerHTML =
+                    (isAdminLoggedIn ? '<button type="button" title="Edit Arcade" aria-label="Edit Arcade" style="position:absolute;top:9px;right:9px;width:34px;height:34px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);color:white;cursor:pointer;z-index:2;" onclick="event.stopPropagation();openArcadeEdit(\'' + key + '\')">✏️</button>' : '') +
+                    '<span class="shop-category-icon" aria-hidden="true">🎮</span>' +
+                    '<span class="shop-category-copy" style="padding-right:' + (isAdminLoggedIn ? '38px' : '0') + ';">' +
+                        '<strong>' + escapeHTML(item.judul || 'Arcade') + '</strong>' +
+                        (item.deskripsi ? '<small>' + escapeHTML(item.deskripsi) + '</small>' : '') +
+                        '<small class="arcade-link-action">Buka website ↗</small>' +
+                    '</span>' +
+                    '<span class="shop-category-arrow" aria-hidden="true">›</span>';
                 card.addEventListener('click', () => openArcadeSite(item.judul || 'Arcade', item.link || ''));
-                card.addEventListener('keydown', (event) => {
+                card.addEventListener('keydown', event => {
                     if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         openArcadeSite(item.judul || 'Arcade', item.link || '');
@@ -577,7 +632,6 @@
                 list.appendChild(card);
             });
         }
-
         function openArcadeEdit(key) {
             if (!isAdminLoggedIn) { showResultPopup('Hanya admin yang dapat mengedit tautan Arcade.'); return; }
             const item = globalArcadeData[key];
@@ -607,9 +661,18 @@
             } catch (e) { showResultPopup('Gagal memperbarui Arcade. Coba lagi.'); }
         }
 
-        function adminDeleteArcade(key) {
-            if (!key || !globalArcadeData[key]) return;
-            arcadeRef.child(key).remove();
+        async function adminDeleteArcade(key) {
+            if (!isAdminLoggedIn || !key || !globalArcadeData[key]) return;
+            try {
+                await arcadeRef.child(key).remove();
+                delete globalArcadeData[key];
+                renderArcadeLinks();
+                populateAdminArcadeList();
+                showResultPopup('Arcade berhasil dihapus.');
+            } catch (error) {
+                console.error('Gagal menghapus Arcade:', error);
+                showResultPopup('Arcade gagal dihapus. Periksa koneksi lalu coba lagi.');
+            }
         }
 
         function populateAdminShopList() {

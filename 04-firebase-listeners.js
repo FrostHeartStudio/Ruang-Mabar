@@ -58,6 +58,11 @@
             document.getElementById('empty-profil').style.display = 'none';
             const previousMembersData = globalMembersData || {};
             const nextMembersData = snapshot.val() || {};
+            const openDetailContentBeforeUpdate = document.getElementById('profileDetailContent');
+            const openDetailKeyBeforeUpdate = openDetailContentBeforeUpdate?.dataset.memberKey;
+            const shouldRefreshOpenDetail = !!openDetailKeyBeforeUpdate &&
+                JSON.stringify(previousMembersData[openDetailKeyBeforeUpdate] || null) !==
+                JSON.stringify(nextMembersData[openDetailKeyBeforeUpdate] || null);
             if (activeLoggedInMemberKey && previousMembersData[activeLoggedInMemberKey] && nextMembersData[activeLoggedInMemberKey]) {
                 const starMemberKey = activeLoggedInMemberKey;
                 const oldStars = Number(previousMembersData[starMemberKey].bintang || 0);
@@ -74,6 +79,13 @@
                 updateShopDiamondDisplay();
                 if (typeof updateBuildingShopDiamondDisplay === 'function') updateBuildingShopDiamondDisplay();
                 if (typeof updateDailyAttendanceStatus === 'function') updateDailyAttendanceStatus();
+                // Pembaruan profil tetap event-driven; renderer hanya menyentuh kartu yang berubah.
+                filterAndRenderMembers();
+                const attendanceDetailModal = document.getElementById('profileDetailModal');
+                if (shouldRefreshOpenDetail && attendanceDetailModal && attendanceDetailModal.style.display === 'flex' &&
+                    openDetailKeyBeforeUpdate && globalMembersData[openDetailKeyBeforeUpdate] && typeof renderProfileDetailModalContent === 'function') {
+                    renderProfileDetailModalContent(openDetailKeyBeforeUpdate);
+                }
                 if (typeof renderQuestUI === 'function') renderQuestUI();
                 return;
             }
@@ -106,12 +118,9 @@
 
             filterAndRenderMembers();
             const profileDetailModal = document.getElementById('profileDetailModal');
-            if (profileDetailModal && profileDetailModal.style.display === 'flex') {
-                const detailContent = document.getElementById('profileDetailContent');
-                const openDetailKey = detailContent && detailContent.dataset.memberKey;
-                if (openDetailKey && globalMembersData[openDetailKey] && typeof renderProfileDetailModalContent === 'function') {
-                    renderProfileDetailModalContent(openDetailKey);
-                }
+            if (shouldRefreshOpenDetail && profileDetailModal && profileDetailModal.style.display === 'flex' &&
+                openDetailKeyBeforeUpdate && globalMembersData[openDetailKeyBeforeUpdate] && typeof renderProfileDetailModalContent === 'function') {
+                renderProfileDetailModalContent(openDetailKeyBeforeUpdate);
             }
 
             if (!cachedLeaderboardSnapshot || cachedLeaderboardSnapshot.weekKey !== getLeaderboardWeekKey()) ensureLeaderboardSnapshot();

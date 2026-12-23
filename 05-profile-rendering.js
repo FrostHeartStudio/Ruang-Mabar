@@ -56,10 +56,36 @@
             return `<span class="profile-badge ${badge.cls}"><span>${badge.icon} ${badge.label}</span></span>`;
         }
 
+        let profileCardRevealObserver = null;
+
+        function observeProfileScrollReveal(element, keepVisible = false) {
+            if (!element) return;
+            element.classList.add('profile-scroll-reveal');
+            if (keepVisible || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                element.classList.add('is-revealed');
+                return;
+            }
+            if (!('IntersectionObserver' in window)) {
+                element.classList.add('is-revealed');
+                return;
+            }
+            if (!profileCardRevealObserver) {
+                profileCardRevealObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        entry.target.classList.add('is-revealed');
+                        observer.unobserve(entry.target);
+                    });
+                }, { root: null, rootMargin: '0px 0px -36px 0px', threshold: 0.08 });
+            }
+            profileCardRevealObserver.observe(element);
+        }
+
         function filterAndRenderMembers() {
             const memberList = document.getElementById('member-list');
             if (!memberList) return;
             const existingCards = new Map(Array.from(memberList.children).map(card => [card.dataset.memberKey, card]).filter(([key]) => !!key));
+            const orderedCards = [];
 
             const searchQuery = (document.getElementById('searchProfileInput').value || '').toLowerCase().trim();
 
@@ -151,6 +177,7 @@
                 const profileBadgesHTML = getProfileBadgesHTML(item);
 
                 const calculatedRank = getRankFromBintang(item.bintang, item.rank);
+                const rankIcon = '🏆';
 
                 // Masa aktif VIP, VIP Plus, dan Admin ditampilkan sebagai satu paket.
                 let durationItemsCardHTML = '';
@@ -165,7 +192,7 @@
                 const renderSignature = JSON.stringify(item);
                 const previousCard = existingCards.get(key) || null;
                 if (previousCard && previousCard.dataset.renderSignature === renderSignature) {
-                    memberList.appendChild(previousCard);
+                    orderedCards.push(previousCard);
                     existingCards.delete(key);
                     return;
                 }
@@ -176,7 +203,7 @@
                 card.dataset.renderSignature = renderSignature;
                 card.dataset.decorationId = item.hiasanProfil || '';
                 card.innerHTML = `
-                    <button type="button" class="btn-profile-detail" title="Lihat Detail Profil" aria-label="Lihat Detail Profil">ℹ</button>
+                    <button type="button" class="btn-profile-detail" title="Lihat Detail Profil" aria-label="Lihat Detail Profil">👤</button>
                     <button type="button" class="btn-profile-gallery" title="Galeri / Pajangan Player" aria-label="Galeri / Pajangan Player">🖼️</button>
                     <div class="member-header-row">
                         ${renderPlayerNameWithBox(item, nameClass, item.nama || 'Tanpa Nama')}
@@ -194,6 +221,8 @@
                     ${durationItemsCardHTML ? `<div style="margin-top: 8px;">${durationItemsCardHTML}</div>` : ''}
                 `;
 
+                observeProfileScrollReveal(card, !!(previousCard && previousCard.classList.contains('is-revealed')));
+
                 // Jika isi profil berubah tetapi preset hiasannya sama, pakai ulang
                 // layer efek yang sudah hidup agar animasi tidak dimulai dari nol.
                 let reusedEffectLayer = false;
@@ -206,11 +235,19 @@
                 if (!reusedEffectLayer) applyNewProfileDecorationEffects(card, item.hiasanProfil);
                 if (previousCard) {
                     existingCards.delete(key);
+                    if (profileCardRevealObserver) profileCardRevealObserver.unobserve(previousCard);
                     previousCard.remove();
                 }
-                memberList.appendChild(card);
+                orderedCards.push(card);
             });
-            existingCards.forEach(card => card.remove());
+            existingCards.forEach(card => {
+                if (profileCardRevealObserver) profileCardRevealObserver.unobserve(card);
+                card.remove();
+            });
+            orderedCards.forEach((card, index) => {
+                const currentAtIndex = memberList.children[index] || null;
+                if (currentAtIndex !== card) memberList.insertBefore(card, currentAtIndex);
+            });
             if (!isRefreshingPersonalProfilePreview) refreshMemberPersonalProfilePreview();
         }
 
@@ -234,6 +271,7 @@
                 sourceCard = Array.from(document.querySelectorAll('#member-list .member-card')).find(card => card.dataset.memberKey === activeLoggedInMemberKey);
             }
             if (!sourceCard) return;
+            if (target.firstElementChild?.dataset.renderSignature === sourceCard.dataset.renderSignature) return;
             // Salinan dibuat persis dari card profil asli tanpa mengubah class, ukuran, atau gayanya.
             const copy = sourceCard.cloneNode(true);
             copy.dataset.personalProfileCopy = 'true';

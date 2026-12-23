@@ -12,9 +12,12 @@
                         entries.forEach(entry => {
                             const card = entry.target;
                             card.classList.toggle('chat-decoration-paused', !entry.isIntersecting);
-                            if (entry.isIntersecting && card.dataset.effectsApplied !== '1') {
-                                applyNewProfileDecorationEffects(card, card.dataset.decorationId || '');
-                                card.dataset.effectsApplied = '1';
+                            if (entry.isIntersecting) {
+                                card.classList.add('chat-decoration-revealed');
+                                if (card.dataset.effectsApplied !== '1') {
+                                    applyNewProfileDecorationEffects(card, card.dataset.decorationId || '');
+                                    card.dataset.effectsApplied = '1';
+                                }
                             }
                         });
                     }, { root: null, rootMargin: '120px 0px', threshold: 0.01 });
@@ -22,6 +25,7 @@
                 chatDecorationObserver.observe(card);
                 card.dataset.decorationObserved = '1';
             } else {
+                card.classList.add('chat-decoration-revealed');
                 applyNewProfileDecorationEffects(card, card.dataset.decorationId || '');
                 card.dataset.effectsApplied = '1';
             }
@@ -460,12 +464,66 @@
             return id && map[id] ? map[id] : '';
         }
 
+        function createPrivateChatFriendCard(friendKey, member, unreadCount, lastMessage, signature) {
+            const name = member.nama || member.username || 'Member';
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'private-chat-friend-card profile-chat-decoration card-box ' + getPrivateChatProfileDecorationClass(member);
+            card.dataset.friendKey = friendKey;
+            card.dataset.friendSignature = signature;
+            card.dataset.decorationId = member.hiasanProfil || '';
+            card.setAttribute('aria-label', 'Buka chat pribadi dengan ' + name);
+            const avatar = document.createElement('span');
+            avatar.className = 'private-chat-friend-avatar';
+            if (member.fotoProfil && member.fotoProfil !== 'default' && typeof renderFotoProfilIcon === 'function') avatar.innerHTML = renderFotoProfilIcon(member.fotoProfil);
+            else avatar.textContent = String(name).trim().charAt(0).toUpperCase() || '?';
+            const copy = document.createElement('span');
+            copy.className = 'private-chat-friend-copy';
+            const title = document.createElement('strong');
+            let nameClass = 'member-name';
+            if (member.hiasanNama === 'vip_plus_gold') nameClass = 'member-name name-vip-plus-gold';
+            else if (member.hiasanNama === 'vip_gold') nameClass = 'member-name name-gold-shiny';
+            else if (member.hiasanNama === 'limited_shiny') nameClass = 'member-name name-green-shiny';
+            else if (member.hiasanNama === 'spesial_ungu') nameClass = 'member-name name-purple-shiny';
+            else if (member.hiasanNama === 'keberuntungan') nameClass = 'member-name name-red-shiny';
+            else if (member.hiasanNama === 'terpilih') nameClass = 'member-name name-diamond-shiny';
+            else if (member.hiasanNama === 'admin_ruang_mabar_name') nameClass = 'member-name name-vip-plus-gold';
+            else if (hiasanNamaClassMap[member.hiasanNama]) nameClass = 'member-name ' + hiasanNamaClassMap[member.hiasanNama];
+            const gelarRaw = String(member.gelar || '').trim();
+            const isAdminRuangMabar = gelarRaw.toLowerCase() === 'admin ruang mabar';
+            const gelar = isAdminRuangMabar ? 'Admin' : gelarRaw;
+            const isGelarVipPlus = gelar && gelar.toLowerCase().includes('vip plus');
+            const isGelarVip = gelar && gelar.toLowerCase().includes('vip');
+            const gelarClass = gelar.toLowerCase() === 'tukang gacha' || isAdminRuangMabar || isGelarVipPlus ? 'member-gelar vip-plus' : (gelar.toLowerCase() === 'best friend' ? 'member-gelar best-friend' : (isGelarVip ? 'member-gelar vip' : 'member-gelar'));
+            const gelarHTML = (gelar && gelar !== '-') ? '<span class="' + gelarClass + '" style="font-size:0.64rem;padding:1px 7px;">' + escapeHTML(gelar) + '</span>' : '';
+            title.innerHTML = renderPlayerNameWithBox(member, nameClass, name, 'font-size:0.92rem;') + gelarHTML;
+            const subtitle = document.createElement('small');
+            subtitle.textContent = lastMessage ? String(lastMessage.text || 'Pesan').slice(0, 54) : 'Teman · Chat pribadi';
+            copy.append(title, subtitle);
+            const actions = document.createElement('span');
+            actions.className = 'private-chat-friend-actions';
+            if (unreadCount > 0) {
+                const unread = document.createElement('span');
+                unread.className = 'private-chat-friend-unread';
+                unread.textContent = unreadCount > 99 ? '+99' : String(unreadCount);
+                unread.setAttribute('aria-label', unreadCount + ' pesan belum dibaca');
+                actions.appendChild(unread);
+            }
+            const arrow = document.createElement('span');
+            arrow.className = 'private-chat-friend-arrow';
+            arrow.textContent = '›';
+            actions.appendChild(arrow);
+            card.append(avatar, copy, actions);
+            card.addEventListener('click', () => openPrivateChat(friendKey));
+            return card;
+        }
+
         function renderPrivateChatFriends() {
             const list = document.getElementById('private-chat-friends-list');
             const empty = document.getElementById('private-chat-friends-empty');
             if (!list || !empty) return;
-            list.replaceChildren();
             if (!activeLoggedInMemberKey) {
+                list.replaceChildren();
                 empty.hidden = false;
                 empty.textContent = 'Login terlebih dahulu untuk menggunakan Chat Pribadi.';
                 return;
@@ -475,64 +533,38 @@
             empty.textContent = 'Belum ada teman. Tambahkan teman terlebih dahulu melalui Profil.';
             const getLastMessage = friendKey => Object.entries(getPrivateConversationMessages(friendKey)).sort((a, b) => Number(b[1]?.timestamp || 0) - Number(a[1]?.timestamp || 0))[0]?.[1] || null;
             friendKeys.sort((a, b) => Number(getLastMessage(b)?.timestamp || 0) - Number(getLastMessage(a)?.timestamp || 0) || (globalMembersData[a]?.nama || a).localeCompare(globalMembersData[b]?.nama || b, 'id'));
-            friendKeys.forEach(friendKey => {
+            const existingCards = new Map(Array.from(list.children).filter(card => card.dataset.friendKey).map(card => [card.dataset.friendKey, card]));
+            const retainedKeys = new Set();
+            friendKeys.forEach((friendKey, index) => {
                 const member = globalMembersData[friendKey] || {};
                 const friendMessages = getPrivateConversationMessages(friendKey);
                 const unreadCount = Object.values(friendMessages).filter(message => message && message.senderKey !== activeLoggedInMemberKey && !message.readAt).length;
                 const lastMessage = getLastMessage(friendKey);
-                const name = member.nama || member.username || 'Member';
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'private-chat-friend-card profile-chat-decoration card-box ' + getPrivateChatProfileDecorationClass(member);
-                card.dataset.decorationId = member.hiasanProfil || '';
-                card.setAttribute('aria-label', 'Buka chat pribadi dengan ' + name);
-                const avatar = document.createElement('span');
-                avatar.className = 'private-chat-friend-avatar';
-                if (member.fotoProfil && member.fotoProfil !== 'default' && typeof renderFotoProfilIcon === 'function') {
-                    avatar.innerHTML = renderFotoProfilIcon(member.fotoProfil);
-                } else {
-                    avatar.textContent = String(name).trim().charAt(0).toUpperCase() || '?';
+                const signature = JSON.stringify({ member, unreadCount, lastMessage, friendKey });
+                let card = existingCards.get(friendKey);
+                if (!card || card.dataset.friendSignature !== signature) {
+                    const previousCard = card;
+                    card = createPrivateChatFriendCard(friendKey, member, unreadCount, lastMessage, signature);
+                    if (previousCard) {
+                        if (previousCard.dataset.decorationId === card.dataset.decorationId) {
+                            previousCard.querySelectorAll(':scope > .rm-decoration-shine, :scope > .rm-decoration-particles, :scope > .rm-profile-cracks').forEach(layer => card.appendChild(layer));
+                            if (card.querySelector('.rm-decoration-shine, .rm-decoration-particles, .rm-profile-cracks')) card.dataset.effectsApplied = '1';
+                        }
+                        if (chatDecorationObserver) chatDecorationObserver.unobserve(previousCard);
+                        card.classList.toggle('chat-decoration-revealed', previousCard.classList.contains('chat-decoration-revealed'));
+                        previousCard.remove();
+                    }
                 }
-                const copy = document.createElement('span');
-                copy.className = 'private-chat-friend-copy';
-                const title = document.createElement('strong');
-                let nameClass = 'member-name';
-                if (member.hiasanNama === 'vip_plus_gold') nameClass = 'member-name name-vip-plus-gold';
-                else if (member.hiasanNama === 'vip_gold') nameClass = 'member-name name-gold-shiny';
-                else if (member.hiasanNama === 'limited_shiny') nameClass = 'member-name name-green-shiny';
-                else if (member.hiasanNama === 'spesial_ungu') nameClass = 'member-name name-purple-shiny';
-                else if (member.hiasanNama === 'keberuntungan') nameClass = 'member-name name-red-shiny';
-                else if (member.hiasanNama === 'terpilih') nameClass = 'member-name name-diamond-shiny';
-                else if (member.hiasanNama === 'admin_ruang_mabar_name') nameClass = 'member-name name-vip-plus-gold';
-                else if (hiasanNamaClassMap[member.hiasanNama]) nameClass = 'member-name ' + hiasanNamaClassMap[member.hiasanNama];
-                const gelarRaw = String(member.gelar || '').trim();
-                const isAdminRuangMabar = gelarRaw.toLowerCase() === 'admin ruang mabar';
-                const gelar = isAdminRuangMabar ? 'Admin' : gelarRaw;
-                const isGelarVipPlus = gelar && gelar.toLowerCase().includes('vip plus');
-                const isGelarVip = gelar && gelar.toLowerCase().includes('vip');
-                const gelarClass = gelar.toLowerCase() === 'tukang gacha' || isAdminRuangMabar || isGelarVipPlus ? 'member-gelar vip-plus' : (gelar.toLowerCase() === 'best friend' ? 'member-gelar best-friend' : (isGelarVip ? 'member-gelar vip' : 'member-gelar'));
-                const gelarHTML = (gelar && gelar !== '-') ? `<span class="${gelarClass}" style="font-size:0.64rem; padding:1px 7px;">${escapeHTML(gelar)}</span>` : '';
-                title.innerHTML = renderPlayerNameWithBox(member, nameClass, name, 'font-size:0.92rem;') + gelarHTML;
-                const subtitle = document.createElement('small');
-                subtitle.textContent = lastMessage ? String(lastMessage.text || 'Pesan').slice(0, 54) : 'Teman · Chat pribadi';
-                copy.append(title, subtitle);
-                const actions = document.createElement('span');
-                actions.className = 'private-chat-friend-actions';
-                if (unreadCount > 0) {
-                    const unread = document.createElement('span');
-                    unread.className = 'private-chat-friend-unread';
-                    unread.textContent = unreadCount > 99 ? '+99' : String(unreadCount);
-                    unread.setAttribute('aria-label', unreadCount + ' pesan belum dibaca');
-                    actions.appendChild(unread);
+                retainedKeys.add(friendKey);
+                const currentAtIndex = list.children[index] || null;
+                if (currentAtIndex !== card) list.insertBefore(card, currentAtIndex);
+                observeChatDecorationCard(card);
+            });
+            existingCards.forEach((card, friendKey) => {
+                if (!retainedKeys.has(friendKey)) {
+                    if (chatDecorationObserver) chatDecorationObserver.unobserve(card);
+                    card.remove();
                 }
-                const arrow = document.createElement('span');
-                arrow.className = 'private-chat-friend-arrow';
-                arrow.textContent = '›';
-                actions.appendChild(arrow);
-                card.append(avatar, copy, actions);
-                card.addEventListener('click', () => openPrivateChat(friendKey));
-                if (member.hiasanProfil && typeof applyNewProfileDecorationEffects === 'function') applyNewProfileDecorationEffects(card, member.hiasanProfil);
-                list.appendChild(card);
             });
             updateChatUnreadIndicators();
         }

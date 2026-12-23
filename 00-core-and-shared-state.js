@@ -1,8 +1,7 @@
 // Ruang Mabar module: 00-core-and-shared-state.js
 // Keep this file loaded in the order declared in index.html.
 
-      // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+      const firebaseConfig = {
   apiKey: "AIzaSyAXQMFgzDyDTpIzcQTiCyDtSGJrmplm47A",
   authDomain: "server-fhs.firebaseapp.com",
   databaseURL: "https://server-fhs-default-rtdb.asia-southeast1.firebasedatabase.app",

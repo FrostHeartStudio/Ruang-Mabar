@@ -759,11 +759,15 @@ function populateAdminEventList() {
             const list = document.getElementById('admin-arcade-delete-list');
             if (!list) return;
             list.innerHTML = '';
-            Object.keys(globalArcadeData).forEach(key => {
+            Object.keys(globalArcadeData || {}).forEach(key => {
                 const item = globalArcadeData[key];
+                if (!item || typeof item !== 'object') return;
+                const title = String(item.judul || '').trim();
+                const link = String(item.link || '').trim();
+                if (!title || !/^https?:\/\//i.test(link)) return;
                 const row = document.createElement('div');
                 row.className = 'admin-member-row';
-                row.innerHTML = `<span><strong>${escapeHTML(item.judul)}</strong></span><button class="btn-del-mini" onclick="adminDeleteArcade('${key}')">🗑️ Hapus</button>`;
+                row.innerHTML = `<span><strong>${escapeHTML(title)}</strong></span><button class="btn-del-mini" onclick="adminDeleteArcade('${key}')">🗑️ Hapus</button>`;
                 list.appendChild(row);
             });
         }

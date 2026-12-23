@@ -1893,3 +1893,64 @@ body {
 @media(max-width:560px) { .personalization-index-content { padding:12px; } .personalization-index-grid { grid-template-columns:minmax(0,1fr); } .personalization-index-item-card { padding-left:11px; } }
 @media(prefers-reduced-motion:reduce) { .personalization-index-button,.personalization-index-preview-button { transition:none; } }
 .personalization-index-dialog:modal { overscroll-behavior:contain; }
+
+
+/* Arcade refresh: compact heading, search, and swipeable category filters. */
+.arcade-page-heading-compact { padding: 10px 14px !important; min-height: 0 !important; margin-bottom: 8px !important; }
+.arcade-page-heading-compact .shop-subview-heading-copy { gap: 2px !important; }
+.arcade-page-heading-compact .store-eyebrow { font-size: .64rem !important; margin-bottom: 0 !important; }
+.arcade-page-heading-compact h2 { margin: 0 !important; font-size: 1.08rem !important; line-height: 1.25 !important; }
+.arcade-page-heading-compact p { margin: 4px 0 0 !important; color: #cbd5e1 !important; font-size: .74rem !important; line-height: 1.35 !important; }
+.arcade-search { display: block; width: 100%; max-width: 820px; margin: 0 auto 8px; }
+.arcade-search .store-search { margin: 0; min-height: 46px; }
+.arcade-search .store-search input { min-height: 44px; }
+.arcade-filter-tabs { display: flex; justify-content: flex-start; align-items: center; gap: 6px; width: 100%; max-width: 820px; margin: 0 auto; padding: 0 0 8px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.arcade-filter-tab { flex: 0 1 auto; min-width: 0; min-height: 38px; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; color: #475569; font: inherit; font-size: .78rem; font-weight: 750; white-space: nowrap; cursor: pointer; scroll-snap-align: start; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+.arcade-filter-tab.is-active { border-color: #3730a3; background: #eef2ff; color: #3730a3; box-shadow: inset 0 0 0 1px rgba(55,48,163,.08); }
+.arcade-filter-tab:focus-visible { outline: 3px solid rgba(59,130,246,.3); outline-offset: 2px; }
+.arcade-category-view [hidden] { display: none !important; }
+@media (max-width: 480px) { .arcade-filter-tab { padding-inline: 9px; font-size: .74rem; } }
+
+/* Compact Arcade header/search/tabs; profile stats keep their original base styling. */
+.arcade-page { gap: 4px !important; }
+.arcade-page-heading-compact { padding: 6px 11px !important; margin-bottom: 0 !important; }
+.arcade-page-heading-compact .shop-subview-heading-copy { gap: 1px !important; }
+.arcade-page-heading-compact .store-eyebrow { line-height: 1.1 !important; }
+.arcade-page-heading-compact p { margin-top: 2px !important; line-height: 1.2 !important; }
+.arcade-search { margin-block: 0 2px !important; }
+.arcade-search .store-search { min-height: 42px !important; }
+.arcade-search .store-search input { min-height: 40px !important; }
+.arcade-filter-tabs { gap: 4px !important; padding-block: 0 3px !important; }
+.arcade-filter-tab { min-height: 34px !important; padding: 5px 9px !important; }
+
+.profile-scroll-reveal { opacity: 0; translate: 0 14px; transition: opacity 680ms ease, translate 680ms cubic-bezier(.2,.7,.2,1); }
+.profile-scroll-reveal.is-revealed { opacity: 1; translate: 0 0; }
+@media (prefers-reduced-motion: reduce) {
+  .profile-scroll-reveal, .profile-scroll-reveal.is-revealed { opacity: 1; translate: none; transition: none; }
+}
+
+.profile-detail-stats { display:grid !important; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px !important; align-items:stretch; }
+.profile-detail-stats .stat-item { display:flex; align-items:center; justify-content:flex-start; gap:8px; min-width:0; padding:9px 10px; box-sizing:border-box; font-weight:400; line-height:1.35; overflow-wrap:anywhere; }
+.profile-detail-stat-icon { display:inline-flex; align-items:center; justify-content:center; flex:0 0 1.35em; font-size:1.15rem; line-height:1; }
+@media (max-width:420px) {
+  .profile-detail-stats { gap:6px !important; }
+  .profile-detail-stats .stat-item { padding:8px 7px; gap:6px; font-size:.88rem; }
+}
+
+/* Reveal dekorasi chat resmi dan pribadi sekali saat masuk viewport, tanpa berkedip saat data realtime berubah. */
+#tab-chat #chat-list > .chat-list-card,
+#tab-chat .private-chat-friend-card { opacity:0; translate:0 12px; transition:opacity 620ms ease, translate 620ms cubic-bezier(.2,.7,.2,1); }
+#tab-chat #chat-list > .chat-list-card.chat-decoration-revealed,
+#tab-chat .private-chat-friend-card.chat-decoration-revealed { opacity:1; translate:0 0; }
+#tab-chat .private-chat-friend-card.chat-decoration-paused,
+#tab-chat .private-chat-friend-card.chat-decoration-paused::before,
+#tab-chat .private-chat-friend-card.chat-decoration-paused::after,
+#tab-chat .private-chat-friend-card.chat-decoration-paused *,
+#tab-chat .private-chat-friend-card.chat-decoration-paused *::before,
+#tab-chat .private-chat-friend-card.chat-decoration-paused *::after { animation-play-state:paused!important; }
+@media (prefers-reduced-motion:reduce) {
+  #tab-chat #chat-list > .chat-list-card,
+  #tab-chat .private-chat-friend-card,
+  #tab-chat #chat-list > .chat-list-card.chat-decoration-revealed,
+  #tab-chat .private-chat-friend-card.chat-decoration-revealed { opacity:1; translate:none; transition:none; }
+}
